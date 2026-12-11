@@ -350,6 +350,16 @@ test_that("at 1440, 1100, 1024, 900 and 800 px the regions follow the workspace 
       b$screenshot(file.path(shots, sprintf("d4-analyse-%d.png", w)), show = FALSE)
     }
   }
+  # Apply (section 8.6): the typed label is applied, the field is emptied with
+  # the applied text as its placeholder, and the pill says "All changes applied".
+  js(paste0("(() => { const f = ", pane, ".querySelector('input[id$=\"-fl_study\"]'); f.value = 'Trial';",
+    " f.dispatchEvent(new Event('input', {bubbles: true})); $(f).trigger('change'); return true; })()"))
+  Sys.sleep(0.5)
+  expect_identical(js(paste0(pane, ".querySelector('.gta-fig-count').textContent")), "1 unapplied change")
+  js(paste0(pane, ".querySelector('.gta-fig-apply').click(); true"))
+  expect_true(wait_for(paste0("(() => { const f = ", pane, ".querySelector('input[id$=\"-fl_study\"]'); return f.value === '' && f.placeholder === 'Trial'; })()"), 20))
+  Sys.sleep(1)
+  expect_identical(js(paste0(pane, ".querySelector('.gta-fig-count').textContent")), "All changes applied")
   # View alone keeps the open Customise panel beside the card (section 7).
   b$Emulation$setDeviceMetricsOverride(width = 1440, height = 900, deviceScaleFactor = 1, mobile = FALSE)
   Sys.sleep(1)

@@ -33,11 +33,11 @@
     var top = document.querySelector(".mp-main");
     if (top) root.style.setProperty("--mp-chrome-h", Math.round(top.getBoundingClientRect().top + 16) + "px");
   }
-  var pending = false;
+  var measureQueued = false;
   function schedule() {
-    if (pending) return;
-    pending = true;
-    window.requestAnimationFrame(function () { pending = false; measure(); });
+    if (measureQueued) return;
+    measureQueued = true;
+    window.requestAnimationFrame(function () { measureQueued = false; measure(); });
   }
   if (window.ResizeObserver) {
     var ro = new ResizeObserver(schedule);

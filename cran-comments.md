@@ -22,6 +22,9 @@ The local check additionally reports "Skipping checking HTML validation:
 Tidy binary shipped with macOS on the test machine, not from the package;
 HTML validation of the manual is run on CRAN's own check systems.
 
+The installed size is about 6.9 MB, of which 5.2 MB is `doc`: eight HTML
+vignettes with rendered figures, which are the package's main documentation.
+
 ## Notes for the reviewers
 
 * The package performs no network access in examples, tests or vignettes.
