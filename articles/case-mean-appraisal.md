@@ -3,6 +3,14 @@
 This case study demonstrates continuous-outcome meta-analysis and then
 uses a second bundled dataset to show risk-of-bias visualisation.
 
+|  |  |
+|----|----|
+| Question | How large is the mean difference between groups, and is it stable across studies? |
+| Data | `dat_normand1999`: means, SDs and sample sizes from 9 studies; `caffeine`: RoB 2 judgements for the appraisal figures. |
+| Analysis | Random-effects mean difference with an illustrative subgroup; leave-one-out and cumulative analyses; heterogeneity and the Doi plot; risk-of-bias figures. |
+| Outputs | Forest plot, subgroup summary, influence and cumulative forest plots, Doi plot with LFK index, traffic-light and summary risk-of-bias plots, forest plot with risk-of-bias columns. |
+| Report | Pooled MD with 95% CI and prediction interval, τ² and I², sensitivity results and the risk-of-bias assessment by domain. |
+
 ``` r
 
 library(metapropul)

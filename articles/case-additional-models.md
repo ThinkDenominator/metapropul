@@ -5,6 +5,14 @@ two-arm means or binary-event counts: published estimates with standard
 errors, correlations with sample sizes, and incidence rates based on
 person-time.
 
+|  |  |
+|----|----|
+| Question | How to pool effects that are not two-group counts or means: published estimates, correlations and incidence rates. |
+| Data | `Pagliaro1992` (log odds ratios and SEs), a small simulated set of correlations, `lungcancer` (deaths and person-years among smokers). |
+| Analysis | Generic inverse-variance pooling; correlations on Fisher’s z; incidence rates per 100,000 person-years; leave-one-out and cumulative analyses. |
+| Outputs | Forest plots and tables on the natural scale of each effect. |
+| Report | The pooled estimate on its natural scale with 95% CI and prediction interval, the scale it was pooled on, and τ² and I². |
+
 ## Generic inverse-variance meta-analysis
 
 [`meta_generic()`](https://thinkdenominator.github.io/metapropul/reference/meta_generic.md)

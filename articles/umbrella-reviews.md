@@ -3,6 +3,14 @@
 The umbrella-review functions preserve each published meta-analysis as a
 separate result. They do not combine reviews into a new pooled estimate.
 
+|  |  |
+|----|----|
+| Question | How credible is the evidence from several published meta-analyses of the same exposure, without pooling them again? |
+| Data | Reported estimates from published reviews, the primary studies behind them and which studies each review included. |
+| Analysis | Credibility classes, GRADE, review quality (AMSTAR 2 or ROBIS), primary-study diagnostics, study overlap (CCA, Jaccard) and review-selection sensitivity. |
+| Outputs | Umbrella table and plot, overlap figures, sensitivity summaries. |
+| Report | Each reported estimate with its CI and credibility class, the GRADE certainty, review quality, and the overlap between reviews. |
+
 ``` r
 
 library(metapropul)

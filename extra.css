@@ -1,0 +1,16 @@
+/* metapropul site: quiet, readable, no decoration. */
+:root { --mp-green: #2F5D50; --mp-line: #E1E2DD; --mp-muted: #6A6C67; }
+body { font-size: 1rem; line-height: 1.6; }
+main { max-width: 860px; }
+h1, h2, h3 { font-weight: 600; letter-spacing: 0; }
+h2 { margin-top: 2.2rem; padding-bottom: .3rem; border-bottom: 1px solid var(--mp-line); }
+.navbar { border-bottom: 1px solid var(--mp-line); }
+img { max-width: 100%; height: auto; }
+.at-a-glance { margin: 1.25rem 0 2rem; border-collapse: collapse; width: 100%; font-size: .95rem; }
+.at-a-glance th { width: 9.5rem; text-align: left; vertical-align: top; padding: .45rem .75rem .45rem 0; color: var(--mp-muted); font-weight: 600; }
+.at-a-glance td { padding: .45rem 0; border-top: 1px solid var(--mp-line); }
+.at-a-glance tr:first-child td { border-top: 0; }
+.app-video { width: 100%; border: 1px solid var(--mp-line); border-radius: 4px; margin: 1rem 0 1.5rem; }
+figure.app-shot { margin: 1rem 0 1.75rem; }
+figure.app-shot img { border: 1px solid var(--mp-line); border-radius: 4px; }
+figure.app-shot figcaption { font-size: .9rem; color: var(--mp-muted); margin-top: .4rem; }

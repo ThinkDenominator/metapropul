@@ -4,6 +4,14 @@ This case study asks whether BCG vaccination reduces tuberculosis and
 whether the effect differs by allocation method. It demonstrates the
 complete two-group binary-outcome workflow.
 
+|  |  |
+|----|----|
+| Question | Does BCG vaccination reduce tuberculosis, and does the effect differ by allocation method? |
+| Data | `dat_bcg`: 13 trials, tuberculosis cases and totals in vaccinated and control groups. |
+| Analysis | Random-effects odds ratio (REML τ², Knapp–Hartung interval, prediction interval); subgroups by allocation; leave-one-out and cumulative analyses; heterogeneity contributions; small-study tests. |
+| Outputs | Forest plot, results and subgroup tables, influence and cumulative forest plots, Baujat and heterogeneity plots, funnel plot. |
+| Report | Pooled OR with 95% CI and prediction interval, τ² and I², the test for subgroup differences, and how far the sensitivity analyses change the conclusion. |
+
 ``` r
 
 library(metapropul)

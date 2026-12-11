@@ -1,7 +1,11 @@
 # Get started: a five-minute tour
 
 This tour fits one meta-analysis and produces every output a manuscript
-needs.
+needs. Everything shown here is also available, with the same results,
+in the app
+([`metapropul_app()`](https://thinkdenominator.github.io/metapropul/reference/metapropul_app.md);
+see [the app
+article](https://thinkdenominator.github.io/metapropul/articles/app.md)).
 
 ``` r
 
@@ -260,7 +264,8 @@ lists every tool.
 
 Every function that draws or tabulates takes `save_as =` and
 `filename =`. In an R Markdown or Quarto document the tables render as
-tables and the plots as figures, as on this page.
+tables and the plots as figures, as on this page. In the app, the Report
+stage writes the whole session as an R script or a Quarto document.
 
 ## Where next
 
@@ -274,3 +279,5 @@ tables and the plots as figures, as on this page.
   effects](https://thinkdenominator.github.io/metapropul/articles/case-additional-models.md)
 - [Umbrella
   reviews](https://thinkdenominator.github.io/metapropul/articles/umbrella-reviews.md)
+- [The
+  app](https://thinkdenominator.github.io/metapropul/articles/app.md)

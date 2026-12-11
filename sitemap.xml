@@ -1,6 +1,7 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://thinkdenominator.github.io/metapropul/404.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/LICENSE.html</loc></url>
+<url><loc>https://thinkdenominator.github.io/metapropul/articles/app.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/articles/case-additional-models.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/articles/case-mean-appraisal.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/articles/case-proportion-regression.html</loc></url>
@@ -44,6 +45,7 @@
 <url><loc>https://thinkdenominator.github.io/metapropul/reference/meta_ratio.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/reference/meta_reg.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/reference/metapropul-package.html</loc></url>
+<url><loc>https://thinkdenominator.github.io/metapropul/reference/metapropul_app.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/reference/plot_appraisal.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/reference/plot_appraisal_summary.html</loc></url>
 <url><loc>https://thinkdenominator.github.io/metapropul/reference/plot_baujat.html</loc></url>

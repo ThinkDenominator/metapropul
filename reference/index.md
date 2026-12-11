@@ -128,6 +128,14 @@ GRADE, assess review quality, overlap and primary-study diagnostics.
 - [`plot_study_overlap()`](https://thinkdenominator.github.io/metapropul/reference/plot_study_overlap.md)
   : Plot citation matrices, pairwise overlap, or CCA
 
+## The app
+
+The same functions behind a point-and-click interface that writes the R
+code for you.
+
+- [`metapropul_app()`](https://thinkdenominator.github.io/metapropul/reference/metapropul_app.md)
+  : Launch the metapropul graphical interface
+
 ## Example data
 
 Bundled datasets used in the articles and examples.

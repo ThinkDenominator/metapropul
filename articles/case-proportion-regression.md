@@ -5,6 +5,14 @@ arms and then investigates latitude as a moderator. It demonstrates
 single-proportion transformations and the complete meta-regression
 workflow.
 
+|  |  |
+|----|----|
+| Question | What proportion of participants developed tuberculosis, and does latitude explain the differences between studies? |
+| Data | `dat_bcg`: events and totals in the vaccinated arm of 13 trials, with latitude and allocation method. |
+| Analysis | Proportion meta-analysis on a transformed scale with subgroups; univariable meta-regression; predicted proportions; residual and influence diagnostics; categorical moderators and interactions. |
+| Outputs | Forest plot, meta-regression table, predictions, bubble plot with confidence and prediction bands, diagnostic plots. |
+| Report | Pooled proportion with 95% CI and prediction interval, the transformation used, the moderator estimate with its CI, residual heterogeneity and R². |
+
 ``` r
 
 library(metapropul)

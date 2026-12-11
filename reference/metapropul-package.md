@@ -11,7 +11,10 @@ the same fitted object gives the forest plot, the table, subgroups,
 meta-regression, influence and cumulative analyses, publication-bias
 diagnostics and risk-of-bias figures.
 [`umbrella_review()`](https://thinkdenominator.github.io/metapropul/reference/umbrella_review.md)
-organises reported meta-analyses without pooling them.
+organises reported meta-analyses without pooling them, and
+[`metapropul_app()`](https://thinkdenominator.github.io/metapropul/reference/metapropul_app.md)
+offers the same functions as a point-and-click interface that writes the
+R code for you.
 
 ## Column names
 
