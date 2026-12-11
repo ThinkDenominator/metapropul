@@ -26,7 +26,8 @@ HTML validation of the manual is run on CRAN's own check systems.
 
 * The package performs no network access in examples, tests or vignettes.
 * Five table tests are skipped when the suggested package 'webshot2' is not
-  installed; everything else runs on CRAN.
+  installed; everything else runs on CRAN. The interactive Shiny
+  interface tests use `skip_on_cran()`.
 * Umbrella-review functions preserve the meta-analysis estimates reported by
   the included reviews and do not pool results across reviews.
 * Words flagged by the spell checker (CASP, JBI, NOS, RevMan, IQWiG, GLMMs,

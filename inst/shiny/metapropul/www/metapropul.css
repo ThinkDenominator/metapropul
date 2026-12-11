@@ -1,0 +1,495 @@
+/* metapropul D3 — component classes on top of the bslib token theme.
+   Tokens (colours, type, radius, borders) live in bs_theme() in app.R; this
+   file only adds the GT-family component vocabulary. Prefix: mp- */
+
+:root {
+  /* GT Analysis shared design tokens (D3.0), identical to the GT Regression
+     and GT Stats shells (--gta-*). Names kept (mp-*) so components need no change. */
+  /* D4.0: the values come from the shared tokens (td-d4-tokens.css,
+     html.gta-shell); the literals are the same values, used if that file is absent. */
+  --mp-charcoal: var(--gta-chrome, #1F2328);      /* chrome: top bar */
+  --mp-text: var(--gta-text, #2C2D2B);
+  --mp-green: var(--gta-primary, #2F5D50);         /* primary action */
+  --mp-green-soft: var(--gta-primary-soft, #E6EFEB);
+  --mp-paper: var(--gta-subtle, #F6F6F3);         /* subtle panels */
+  --mp-line: var(--gta-line, #E1E2DD);
+  --mp-muted: var(--gta-muted, #6A6C67);
+  --mp-amber-soft: var(--gta-caution-bg, #FFF6E8);
+  --mp-amber: var(--gta-caution-ink, #9A5B0B);
+  --mp-red-soft: var(--gta-error-bg, #FBEEEC);
+  --mp-red: var(--gta-error-ink, #A1362A);
+  /* Results use the whole window width (no fixed, centred column). */
+  --mp-max-width: none;
+  /* App chrome (bars and page canvas); results stay on white "paper". */
+  --mp-chrome-bg: #FFFFFF;
+  --mp-chrome-bar2: var(--mp-paper);
+  --mp-chrome-text: var(--mp-text);
+  --mp-chrome-muted: var(--mp-muted);
+  --mp-chrome-line: var(--mp-line);
+  --mp-canvas: #FFFFFF;
+}
+
+body { background: #FFFFFF; color: var(--mp-text); }
+
+/* ---- Top bar: product → mode → stage → status ------------------------- */
+/* White bar with dark labels; the active mode is bold green with a green
+   underline and a light-green tint (the design agreed on 4 Dec 2026). */
+.mp-topbar { background: #FFFFFF; color: var(--mp-text); border-bottom: 1px solid var(--mp-line); }
+.mp-topbar-row {
+  display: flex; align-items: center; gap: 1.25rem;
+  max-width: var(--mp-max-width); margin: 0 auto; padding: .3rem 1rem 0;
+}
+.mp-brand { display: flex; align-items: baseline; gap: .5rem; text-decoration: none; color: var(--mp-charcoal); padding-bottom: .3rem; }
+.mp-brand:hover { color: var(--mp-green); }
+.mp-brand-name { font-weight: 700; font-size: 1.08rem; letter-spacing: .01em; }
+.mp-badge {
+  display: inline-block; font-size: .68rem; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; padding: .12rem .45rem; border-radius: 999px;
+  background: var(--mp-green-soft); color: var(--mp-green);
+}
+.mp-topbar-actions { margin-left: auto; display: flex; gap: .4rem; align-items: center; padding-bottom: .3rem; }
+.mp-topbar-actions .btn { --bs-btn-color: var(--mp-charcoal); --bs-btn-border-color: var(--mp-line);
+  --bs-btn-hover-bg: var(--mp-paper); --bs-btn-hover-border-color: var(--mp-muted); --bs-btn-hover-color: var(--mp-charcoal); }
+.mp-topbar-actions .btn-close-app { --bs-btn-color: var(--mp-red); --bs-btn-border-color: #E8C4BF;
+  --bs-btn-hover-bg: var(--mp-red); --bs-btn-hover-border-color: var(--mp-red); --bs-btn-hover-color: #fff; }
+
+/* Mode switch: underline tabs beside the product name */
+.mp-modes { display: flex; gap: .35rem; align-self: stretch; }
+.mp-mode {
+  background: none; border: 0; padding: .4rem .75rem .35rem; color: var(--mp-text);
+  font-weight: 600; border-bottom: 3px solid transparent; cursor: pointer;
+  border-radius: 4px 4px 0 0;
+}
+.mp-mode:hover { color: var(--mp-green); background: var(--mp-paper); }
+.mp-mode.active { color: var(--mp-green); font-weight: 700; border-bottom-color: var(--mp-green); background: var(--mp-green-soft); }
+.mp-mode:focus-visible { outline: 2px solid var(--mp-green); outline-offset: -2px; }
+
+/* Stage nav */
+.mp-stagebar { background: var(--mp-paper); border-bottom: 1px solid var(--mp-line); }
+.mp-stages { display: flex; gap: .25rem; min-width: 0; }
+.mp-stage {
+  background: none; border: 0; padding: .45rem .8rem .38rem; font-weight: 600;
+  color: var(--mp-muted); border-bottom: 3px solid transparent; cursor: pointer;
+  display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap;
+}
+.mp-stage .mp-stage-n {
+  display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem;
+  border-radius: 999px; font-size: .72rem; background: var(--mp-paper);
+  border: 1px solid var(--mp-line); color: var(--mp-muted);
+}
+.mp-stage:hover { color: var(--mp-green); }
+.mp-stage.active { color: var(--mp-green); border-bottom-color: var(--mp-green); background: var(--mp-green-soft); border-radius: 4px 4px 0 0; }
+.mp-stage.active .mp-stage-n { background: var(--mp-green); border-color: var(--mp-green); color: #fff; }
+.mp-stage.done .mp-stage-n { background: var(--mp-green-soft); border-color: var(--mp-green); color: var(--mp-green); }
+.mp-stage.disabled { color: #A5A5A0; cursor: not-allowed; }
+.mp-stage.disabled .mp-stage-n { opacity: .6; }
+
+/* Status strip: always answers "what am I looking at?" */
+.mp-statusbar { background: #fff; border-bottom: 1px solid var(--mp-line); }
+.mp-status-strip {
+  display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; max-width: var(--mp-max-width); margin: 0 auto;
+  padding: .28rem 1rem; font-size: .8rem; color: var(--mp-muted);
+}
+.mp-status-strip strong { color: var(--mp-charcoal); font-weight: 600; }
+.mp-status-strip .mp-dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 999px;
+  background: #C9C9C4; margin-right: .35rem; vertical-align: middle; }
+.mp-status-strip .mp-dot.fitted { background: var(--mp-green); }
+.mp-status-strip .mp-dot.stale { background: #9A5B0B; }
+
+/* ---- Page frame ------------------------------------------------------- */
+.mp-page { max-width: var(--mp-max-width); width: 100%; min-width: 0; margin: 0 auto; padding: .75rem 1rem 2.5rem; }
+.mp-page-title { font-size: 1.05rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--mp-muted); margin: 0 0 .9rem; }
+
+/* Cards: flat, bordered, 12px radius (no drop shadows) */
+.card { border: 1px solid var(--mp-line); box-shadow: none; background: #fff; }
+/* Cards never shrink to fit a short window: the page scrolls instead. */
+.mp-page .card, .mp-page .card.html-fill-item { flex: 0 0 auto; min-height: 0; }
+.card-header { background: #fff; border-bottom: 1px solid var(--mp-line); font-weight: 600; color: var(--mp-charcoal); }
+.mp-card-header-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; }
+.mp-card-tools { display: flex; align-items: center; gap: .35rem; }
+.mp-card-tools .btn { --bs-btn-padding-y: .15rem; --bs-btn-padding-x: .5rem; --bs-btn-font-size: .8rem; }
+
+/* Method selector: a small set of major methods as underline tabs */
+.mp-method-selector { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--mp-line); margin-bottom: 1rem; }
+.mp-method {
+  background: none; border: 0; padding: .55rem .8rem .5rem; font-weight: 600; color: var(--mp-muted);
+  border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+}
+.mp-method.active { color: var(--mp-charcoal); border-bottom-color: var(--mp-green); }
+.mp-method:disabled { cursor: default; opacity: .75; }
+
+/* Analysis bar: the analysis-defining inputs in one row */
+.mp-analysis-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem 1rem; }
+.mp-analysis-bar .form-group, .mp-analysis-bar .shiny-input-container { margin-bottom: 0; }
+.mp-analysis-bar label { font-size: .82rem; color: var(--mp-muted); font-weight: 600; margin-bottom: .2rem; }
+
+.mp-model-line { display: flex; align-items: center; gap: 1rem; margin-top: .9rem; color: var(--mp-muted); font-size: .9rem; }
+.mp-model-line .mp-model-text strong { color: var(--mp-charcoal); font-weight: 600; }
+
+/* Progressive readiness line */
+.mp-ready { display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin-top: 1rem; padding: .7rem .95rem; border-radius: .75rem; background: var(--mp-paper);
+  border: 1px solid var(--mp-line); }
+.mp-ready.is-ready { background: var(--mp-green-soft); border-color: #BFD8CE; }
+.mp-ready .mp-ready-text { font-weight: 600; }
+.mp-ready .mp-ready-text .mp-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 999px;
+  background: #C9C9C4; margin-right: .5rem; vertical-align: middle; }
+.mp-ready.is-ready .mp-ready-text .mp-dot { background: var(--mp-green); }
+
+/* Guidance vocabulary */
+.mp-step { border-left: 3px solid var(--mp-green); padding: .4rem .9rem; margin: .75rem 0; color: var(--mp-charcoal); background: #fff; }
+.mp-note { color: var(--mp-muted); font-size: .9rem; }
+.mp-warning { background: var(--mp-amber-soft); color: var(--mp-amber); border-radius: .6rem; padding: .6rem .9rem; font-size: .9rem; }
+.mp-status { background: var(--mp-green-soft); color: #22503F; border-radius: .6rem; padding: .6rem .9rem; }
+.mp-error { background: var(--mp-red-soft); color: var(--mp-red); border-radius: .6rem; padding: .6rem .9rem; }
+.mp-empty { border: 1px dashed var(--mp-line); border-radius: .75rem; padding: 2.2rem 1.5rem; text-align: center; color: var(--mp-muted); background: #fff; }
+.mp-empty .mp-empty-title { font-weight: 600; color: var(--mp-charcoal); margin-bottom: .25rem; }
+.mp-help-icon { color: var(--mp-muted); cursor: help; margin-left: .3rem; }
+.mp-help-icon:hover { color: var(--mp-green); }
+
+/* Primary result surface (M2 fills it) */
+.mp-result-surface { min-height: 320px; }
+
+/* Buttons: green primary action, quiet outline buttons (GT family) */
+.btn { --bs-btn-border-radius: 4px; }
+.btn-primary { --bs-btn-bg: var(--mp-green); --bs-btn-border-color: var(--mp-green); --bs-btn-color: #fff;
+  --bs-btn-hover-bg: #264D42; --bs-btn-hover-border-color: #264D42; --bs-btn-active-bg: #1F4036; --bs-btn-active-border-color: #1F4036;
+  --bs-btn-disabled-bg: #9FB7AE; --bs-btn-disabled-border-color: #9FB7AE; --bs-btn-disabled-color: #fff; }
+.btn-outline-secondary { --bs-btn-color: var(--mp-charcoal); --bs-btn-border-color: var(--mp-line); --bs-btn-bg: #fff;
+  --bs-btn-hover-bg: var(--mp-paper); --bs-btn-hover-color: var(--mp-charcoal); --bs-btn-hover-border-color: var(--mp-muted);
+  --bs-btn-active-bg: var(--mp-green-soft); --bs-btn-active-color: var(--mp-green); --bs-btn-active-border-color: var(--mp-green); }
+.btn-outline-light { --bs-btn-color: var(--mp-charcoal); --bs-btn-border-color: var(--mp-line); --bs-btn-bg: #fff;
+  --bs-btn-hover-bg: var(--mp-paper); --bs-btn-hover-color: var(--mp-charcoal); --bs-btn-hover-border-color: var(--mp-muted); }
+.btn-sm { --bs-btn-padding-y: .22rem; --bs-btn-padding-x: .6rem; --bs-btn-font-size: .8rem; }
+.btn:focus-visible, .form-control:focus, .form-select:focus { box-shadow: 0 0 0 .2rem rgba(56,106,90,.3); border-color: var(--mp-green); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--mp-green); }
+
+/* Responsiveness */
+@media (max-width: 991px) {
+  .mp-topbar-row { gap: .9rem; flex-wrap: wrap; }
+  .mp-topbar-actions { margin-left: 0; width: 100%; justify-content: flex-end; }
+}
+@media (max-width: 767px) {
+  .mp-topbar-row { padding: .5rem .9rem; }
+  .mp-stages, .mp-status-strip, .mp-page { padding-left: .9rem; padding-right: .9rem; }
+  .mp-stages { overflow-x: auto; scrollbar-width: thin; }
+  .mp-stage { padding: .6rem .6rem .45rem; }
+  .mp-analysis-bar { grid-template-columns: 1fr 1fr; }
+  .mp-ready { flex-direction: column; align-items: stretch; }
+  .mp-ready .btn { width: 100%; }
+  .mp-modes { gap: 1rem; }
+}
+@media (max-width: 480px) {
+  .mp-analysis-bar { grid-template-columns: 1fr; }
+  .mp-brand-name { font-size: 1.05rem; }
+}
+
+/* ---- Data stage (M1) -------------------------------------------------- */
+.mp-inline-options { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
+.mp-inline-options .form-group, .mp-inline-options .shiny-input-container { margin-bottom: .5rem; }
+
+.mp-role-group { margin-top: .25rem; }
+.mp-role-group + .mp-role-group { margin-top: 1rem; padding-top: .9rem; border-top: 1px dashed var(--mp-line); }
+.mp-role-group-title { font-size: .76rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mp-muted); margin-bottom: .5rem; }
+.mp-role-group-optional .mp-role-group-title { color: #8C8C87; }
+.mp-role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .5rem .9rem; }
+.mp-role .form-group, .mp-role .shiny-input-container { margin-bottom: 0; }
+.mp-role-label { display: flex; align-items: center; gap: .25rem; font-size: .84rem; font-weight: 600; margin-bottom: .2rem; }
+.mp-role-required .mp-role-label { color: var(--mp-charcoal); }
+.mp-role-optional .mp-role-label { color: var(--mp-muted); font-weight: 500; }
+.mp-role-optional .form-select { color: var(--mp-muted); }
+.mp-role-required .form-select { border-left: 3px solid var(--mp-green); }
+
+.mp-inspect-table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: .9rem; }
+.mp-inspect-table th { text-align: left; font-weight: 600; color: var(--mp-muted); font-size: .76rem; letter-spacing: .04em; text-transform: uppercase; padding: .35rem .5rem; border-bottom: 1px solid var(--mp-line); }
+.mp-inspect-table td { padding: .4rem .5rem; border-bottom: 1px solid #ECECE8; vertical-align: top; }
+.mp-inspect-table code { font-size: .82rem; background: var(--mp-paper); padding: .05rem .3rem; border-radius: .3rem; color: var(--mp-charcoal); }
+.mp-inspect-optional td { color: var(--mp-muted); }
+.mp-unmapped { color: var(--mp-amber); font-weight: 600; }
+.mp-flag { color: var(--mp-amber); font-weight: 600; }
+
+.mp-preview { overflow: auto; max-height: 60vh; border: 1px solid var(--mp-line); border-radius: .5rem; background: #fff; }
+.mp-preview-table { border-collapse: separate; border-spacing: 0; font-size: .84rem; min-width: 100%; }
+.mp-preview-table th { position: sticky; top: 0; background: #fff; z-index: 1; text-align: left; padding: .45rem .6rem; border-bottom: 2px solid var(--mp-line); font-weight: 600; white-space: nowrap; max-width: 220px; }
+.mp-preview-table td { padding: .3rem .6rem; border-bottom: 1px solid #F0F0EC; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.mp-preview-table .mp-col-name { overflow: hidden; text-overflow: ellipsis; }
+.mp-preview-table .mp-col-role { font-size: .7rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--mp-green); }
+.mp-preview-table th.mp-col-mapped { border-bottom-color: var(--mp-green); }
+.mp-preview-table td.mp-col-mapped { background: #F3F8F5; }
+.mp-preview-table tr:hover td { background: var(--mp-paper); }
+.mp-preview-table tr:hover td.mp-col-mapped { background: #E8F0EC; }
+
+@media (max-width: 767px) {
+  .mp-role-grid { grid-template-columns: 1fr; }
+  .mp-preview { max-height: 60vh; }
+}
+
+/* ---- Page scrolling ------------------------------------------------------
+   The top bar, stage bar and status bar stay put; the stage below them is an
+   ordinary scrolling document. Nothing is viewport-filling, so a short window
+   (the RStudio dialog viewer, a laptop screen) never hides the Import card or
+   the mapping fields: the page scrolls as a whole. */
+body.bslib-page-fill > .mp-topbar, body.bslib-page-fill > .mp-stagebar,
+body.bslib-page-fill > .mp-statusbar { flex: 0 0 auto; }
+/* The workspace (D4.0 .gtw-main) holds the stage pages and fills the rest. */
+body.bslib-page-fill > .mp-main { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+body.bslib-page-fill > .mp-main > .tabbable { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+body.bslib-page-fill > .mp-main > .tabbable > .tab-content > .tab-pane.active { display: block; }
+.mp-page-fill { width: 100%; padding-bottom: 1.5rem; }
+.mp-page-fill > .mp-note { margin-bottom: .5rem; }
+.mp-page-fill > .tabbable > .tab-content > .tab-pane.active { padding-top: .75rem; }
+/* ---- Data stage: Import (1) > Map (2) + Check (3) > Data ------------------- */
+.mp-data-card { margin-bottom: .9rem; height: auto; min-height: 0; overflow: visible; flex: 0 0 auto; }
+.mp-data-card.html-fill-item { flex: 0 0 auto; }
+.mp-data-card > .card-body { padding: .9rem 1.1rem; overflow: visible; flex: 0 0 auto; }
+.mp-data-card .form-group, .mp-data-card .shiny-input-container { margin-bottom: .55rem; }
+.mp-data-card .mp-ready { margin-top: .6rem; padding: .5rem .8rem; }
+.mp-data-row { margin-bottom: 0; }
+.mp-data-row > .card { margin-bottom: .9rem; }
+.mp-step-no { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; margin-right: .5rem;
+  border-radius: 999px; background: var(--mp-green); color: #fff; font-size: .8rem; font-weight: 700; }
+.mp-preview-card .mp-preview { max-height: 60vh; }
+/* Source choice as three large tiles (still a radio group underneath).
+   Shiny renders an inline radio as <label class="radio-inline"><input><span>;
+   with a Bootstrap-5 theme it may instead be <div class="form-check">
+   <input class="form-check-input"><label class="form-check-label">. Both are
+   styled; the native radio is hidden and a drawn dot takes its place. */
+.mp-source-tiles .shiny-input-radiogroup { margin-bottom: .6rem; }
+.mp-source-tiles .shiny-options-group { display: flex; flex-wrap: wrap; gap: .6rem; }
+.mp-source-tiles .form-check-inline { margin: 0; padding: 0; }
+.mp-source-tiles input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+.mp-source-tiles label.radio-inline, .mp-source-tiles .form-check-label {
+  position: relative; display: inline-flex; align-items: center; gap: .55rem; cursor: pointer;
+  margin: 0; padding: .65rem 1.1rem; border: 1.5px solid #CBCDC6; border-radius: .6rem;
+  background: #fff; font-weight: 600; color: var(--mp-charcoal); line-height: 1.2; min-width: 13rem; }
+.mp-source-tiles label.radio-inline::before, .mp-source-tiles .form-check-label::before {
+  content: ""; width: 1rem; height: 1rem; border-radius: 999px; border: 2px solid #9A9C95; background: #fff; flex: 0 0 auto; }
+.mp-source-tiles label.radio-inline:hover, .mp-source-tiles .form-check-label:hover { border-color: var(--mp-green); }
+.mp-source-tiles label.radio-inline:has(input:checked), .mp-source-tiles .form-check:has(input:checked) .form-check-label {
+  border-color: var(--mp-green); background: var(--mp-green-soft); }
+.mp-source-tiles label.radio-inline:has(input:checked)::before, .mp-source-tiles .form-check:has(input:checked) .form-check-label::before {
+  border-color: var(--mp-green); background: var(--mp-green); box-shadow: inset 0 0 0 3px #fff; }
+.mp-source-tiles label.radio-inline:has(input:focus-visible), .mp-source-tiles .form-check:has(input:focus-visible) .form-check-label {
+  outline: 2px solid var(--mp-green); outline-offset: 2px; }
+.mp-source-tiles label.radio-inline span { background: transparent; padding: 0; }
+.mp-source-body { padding-top: .25rem; }
+.mp-source-body .mp-inline-options { gap: 1.25rem; }
+.mp-data-card .input-group .btn { padding-top: .3rem; padding-bottom: .3rem; }
+.mp-page-title { display: none; } /* the active stage tab already names the page */
+.mp-page-fill { padding-top: .9rem; }
+.mp-role-grid { gap: .4rem .8rem; }
+.mp-role-group + .mp-role-group { margin-top: .7rem; padding-top: .6rem; }
+@media (max-width: 1100px) { .mp-status-strip .mp-status-hint { display: none; } }
+
+/* ---- Analyse stage (M2) ------------------------------------------------ */
+.mp-analyse-card > .card-body { padding: 1rem 1.1rem; }
+.mp-inherited { padding-bottom: .8rem; border-bottom: 1px solid var(--mp-line); margin-bottom: .9rem; }
+.mp-inherited-line { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
+.mp-inherited-structure { font-weight: 700; font-size: 1.05rem; color: var(--mp-charcoal); }
+.mp-inherited-link { margin-left: auto; font-size: .84rem; color: var(--mp-green); text-decoration: none; font-weight: 600; }
+.mp-inherited-link:hover { text-decoration: underline; }
+.mp-chips { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin-top: .5rem; }
+.mp-chip { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; padding: .15rem .55rem; border-radius: 999px; background: var(--mp-paper); border: 1px solid var(--mp-line); color: var(--mp-muted); }
+.mp-chip code { font-size: .78rem; color: var(--mp-charcoal); background: none; padding: 0; }
+.mp-chip-missing { background: var(--mp-amber-soft); color: var(--mp-amber); border-color: #EBD9A8; }
+
+.mp-choice-row { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; align-items: flex-end; }
+.mp-choice-row-method { padding-bottom: .75rem; }
+.mp-choice-row-model { padding-top: .5rem; border-top: 1px dashed var(--mp-line); }
+.mp-choice-group { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: flex-end; }
+.mp-choice-group-options { flex-direction: column; align-items: stretch; gap: .4rem; min-width: 18rem; }
+.mp-choice .form-group, .mp-choice .shiny-input-container { margin-bottom: .25rem; }
+.mp-choice label, .mp-choice .control-label { font-size: .82rem; font-weight: 600; color: var(--mp-muted); margin-bottom: .2rem; }
+.mp-choice .form-check-label, .mp-choice .radio-inline label, .mp-choice .form-check-inline label { font-size: .92rem; font-weight: 500; color: var(--mp-charcoal); }
+.mp-choice .form-select, .mp-choice .form-control { padding-top: .3rem; padding-bottom: .3rem; font-size: .9rem; min-width: 15rem; }
+.mp-choice-hidden { display: none; }
+.mp-options-btn { margin-bottom: .35rem; }
+.mp-ready .mp-ready-text .fa-check { color: var(--mp-green); margin-right: .35rem; }
+.mp-changed { color: var(--mp-amber); font-weight: 500; }
+.mp-status-strip .mp-dot.stale { background: #9A5B0B; }
+
+.mp-headline { padding: .25rem 0 .75rem; border-bottom: 1px solid var(--mp-line); margin-bottom: .75rem; }
+.mp-headline-main { font-size: 1.45rem; font-weight: 700; color: var(--mp-charcoal); letter-spacing: -.01em; }
+.mp-headline-sub { display: flex; flex-wrap: wrap; gap: .15rem 1.1rem; margin-top: .3rem; color: var(--mp-muted); font-size: .84rem; min-width: 0; }
+.mp-headline-sub span { white-space: normal; }
+.mp-headline { min-width: 0; overflow-wrap: anywhere; }
+.mp-headline-sub span:first-child { color: var(--mp-charcoal); font-weight: 500; }
+.mp-headline .mp-warning { font-size: .82rem; padding: .35rem .7rem; margin-top: .5rem; }
+
+.mp-code-panel { min-width: 22rem; max-width: 40rem; }
+.mp-code { white-space: pre-wrap; font-family: var(--bs-font-monospace); font-size: .8rem; background: var(--mp-paper); border: 1px solid var(--mp-line); border-radius: .5rem; padding: .6rem .75rem; margin-bottom: .5rem; max-height: 40vh; overflow: auto; }
+.mp-result-surface .card { margin-bottom: 1rem; }
+.mp-result-surface .accordion-button { font-weight: 600; font-size: .9rem; }
+.popover { max-width: 44rem; }
+
+@media (max-width: 767px) {
+  .mp-inherited-link { margin-left: 0; }
+  .mp-choice-row, .mp-choice-group { flex-direction: column; align-items: stretch; }
+  .mp-headline-main { font-size: 1.15rem; }
+}
+
+/* ---- Explore stage (M3) ------------------------------------------------ */
+.mp-explore-card > .card-body { padding: 1rem 1.1rem; }
+.mp-explore-card .mp-method-selector { margin-top: .5rem; }
+.mp-method-disabled { color: #B5B5B0; cursor: not-allowed; }
+.mp-method-dot { display: inline-block; width: .45rem; height: .45rem; border-radius: 999px; background: var(--mp-green); margin-left: .4rem; vertical-align: middle; }
+.mp-explore-question { font-weight: 600; color: var(--mp-charcoal); margin: .25rem 0 .75rem; display: flex; align-items: center; gap: .25rem; }
+.mp-choice-wide { flex: 1 1 24rem; }
+.mp-choice-wide .selectize-control { min-width: 24rem; }
+.mp-tools-right { justify-content: flex-end; margin: .25rem 0 .5rem; }
+.mp-based-on { font-size: .8rem; }
+.mp-result-surface .nav-underline .nav-link { font-weight: 600; }
+.mp-result-surface h6 { font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--mp-muted); margin: .9rem 0 .3rem; }
+
+/* ---- M5: umbrella Build / Assess ---------------------------------------- */
+.mp-subtitle { font-size: .82rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mp-muted); margin: 1rem 0 .25rem; }
+.mp-figure-block { margin-top: 1rem; }
+.mp-table-scroll { overflow-x: auto; max-width: 100%; }
+
+/* ---- Forest card: export note and customisation panel ---------------------- */
+.mp-export-note { font-size: 12px; color: #6A6C67; margin: 6px 0 8px; }
+/* The Customise forest plot panel is the D4.0 right-hand panel (metapropul-d4.css). */
+
+/* ---- Apply / reset rows under editable panels ----------------------------- */
+.mp-apply-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .5rem 0 .75rem; }
+.mp-apply-row .mp-note { margin: 0; }
+
+/* Select boxes never clip their own text. */
+.mp-choice .selectize-input, .mp-choice select.form-select { min-width: 12rem; padding-right: 2rem; }
+.mp-choice .selectize-control.single .selectize-input::after { right: .8rem; }
+
+/* ---- One-sentence reading of the pooled result ----------------------------- */
+.mp-interpretation { margin-top: .5rem; padding: .5rem .75rem; border-left: 3px solid var(--mp-green);
+  background: var(--mp-paper); color: var(--mp-charcoal); font-size: .9rem; }
+
+.mp-help h6 { margin: 1rem 0 .25rem; font-weight: 700; color: var(--mp-green); }
+.mp-help p { margin-bottom: .4rem; line-height: 1.5; }
+
+/* =========================================================================
+   Results first: focus mode, fluid results, zoom, view alone, responsive
+   chrome, host profiles and light/dark chrome. Presentation only: none of
+   these rules applies to exported figures or tables, which are drawn by R.
+   ========================================================================= */
+
+/* ---- Stage bar (view tools are in each result header: metapropul-d4.css) - */
+.mp-stagebar-row { display: flex; align-items: center; gap: .5rem 1rem; flex-wrap: wrap;
+  max-width: var(--mp-max-width); margin: 0 auto; padding: 0 1rem; }
+.mp-stagebar-row > #stage_nav { min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+
+/* ---- Results focus mode: setup panels hidden, results full width -------- */
+.mp-focus .mp-setup { display: none !important; }
+.mp-focus .mp-status-strip .mp-status-hint { display: none; }
+
+/* ---- Fluid results ------------------------------------------------------ */
+.mp-results, .mp-result-card { min-width: 0; max-width: 100%; }
+.mp-results .shiny-plot-output, .mp-result-card .shiny-plot-output { width: 100% !important; }
+/* A wide table scrolls inside its own card, never the whole page. */
+.mp-results .shiny-html-output, .mp-results .shiny-table-output,
+.mp-results .mp-table-scroll, .mp-result-card .mp-preview { max-width: 100%; overflow-x: auto; }
+.mp-results .gt_table { margin-left: 0 !important; margin-right: 0 !important; }
+.mp-results .shiny-table-output > table { width: 100%; }
+
+/* ---- Screen zoom (the image the browser shows, not the exported file) ---
+   Fit in the result header switches "fit" and 100%; 125 and 150 are for hosts. */
+[data-mp-zoom="125"] .mp-results, [data-mp-zoom="125"] .mp-result-card { zoom: 1.25; }
+[data-mp-zoom="150"] .mp-results, [data-mp-zoom="150"] .mp-result-card { zoom: 1.5; }
+/* "Fit width": tables wider than their card are scaled down to fit (script). */
+
+/* ---- View a result alone ------------------------------------------------ */
+/* The card fills the window on an opaque backdrop; its contents flow as an
+   ordinary document (no flex shrinking) and the card scrolls. The Customise
+   panel stays beside it (metapropul-d4.css). */
+.mp-card-alone { position: fixed !important; inset: .6rem; z-index: 1050; margin: 0 !important;
+  max-height: none !important; height: auto !important; overflow: auto !important;
+  display: block !important; background: #fff !important;
+  box-shadow: 0 0 0 100vmax #E9EAE6 !important; }
+[data-mp-theme="dark"] .mp-card-alone { box-shadow: 0 0 0 100vmax #15171A !important; }
+.mp-card-alone > .card-header { position: sticky; top: 0; z-index: 2; background: #fff; }
+.mp-card-alone > .card-body, .mp-card-alone .html-fill-container, .mp-card-alone .html-fill-item {
+  display: block !important; flex: none !important; height: auto !important; min-height: 0 !important;
+  max-height: none !important; overflow: visible !important; }
+.mp-has-alone, .mp-has-alone body { overflow: hidden; }
+.mp-has-alone .mp-results, .mp-has-alone .mp-result-card { zoom: 1 !important; }
+
+/* ---- Compact chrome ----------------------------------------------------- */
+.mp-topbar-actions .btn .mp-btn-label { margin-left: .3rem; }
+@media (max-width: 1440px) {
+  .mp-topbar-actions .mp-btn-label { display: none; }
+  .mp-topbar-actions .btn { --bs-btn-padding-x: .5rem; }
+}
+.mp-page-fill { padding-top: .6rem; }
+.mp-result-surface .card, .mp-results .card { margin-bottom: .75rem; }
+
+/* ---- Responsive: side-by-side panels stack at 1280 px and below --------- */
+@media (max-width: 1280px) {
+  .mp-side-grid > * { grid-column: 1 / -1 !important; }
+  .mp-stage { padding-left: .6rem; padding-right: .6rem; }
+}
+/* Action rows wrap instead of pushing Run off the edge (1024 px and up). */
+.mp-ready { flex-wrap: wrap; }
+.mp-ready .mp-ready-text { flex: 1 1 16rem; min-width: 0; }
+.mp-ready .btn, .mp-ready .shiny-download-link { flex: 0 0 auto; white-space: nowrap; }
+.mp-choice .form-select, .mp-choice .form-control { min-width: min(15rem, 100%); max-width: 100%; }
+.mp-choice-wide .selectize-control { min-width: min(24rem, 100%); }
+.mp-choice .selectize-input, .mp-choice select.form-select { min-width: min(12rem, 100%); }
+body.bslib-page-fill > .mp-main > .tabbable { overflow-x: auto; }
+
+/* ---- Host profiles ------------------------------------------------------ */
+html, body { height: 100%; }
+/* RStudio dialog/pane and Ondru: the window already names the app. */
+.mp-profile-rstudio .mp-brand, .mp-profile-ondru .mp-brand { display: none; }
+/* Ondru: the host closes the app; one compact bar; full-height page. */
+.mp-profile-ondru .btn-close-app { display: none; }
+.mp-profile-ondru .mp-page { padding-bottom: 1rem; }
+/* Top bar folded into the stage bar (host option, or Ondru by default). */
+.mp-no-topbar .mp-topbar { display: none; }
+.mp-stagebar-row > .mp-folded-modes { order: -1; display: flex; }
+.mp-folded-modes .mp-modes { align-self: stretch; }
+.mp-folded-modes .mp-mode { padding: .45rem .7rem .38rem; }
+.mp-stagebar-row > .mp-folded-actions { margin-left: auto; padding: .2rem 0; order: 10; }
+
+/* ---- Light/dark: app chrome follows the system or the host -------------- */
+.mp-topbar { background: var(--mp-chrome-bg); color: var(--mp-chrome-text); border-bottom-color: var(--mp-chrome-line); }
+.mp-stagebar { background: var(--mp-chrome-bar2); border-bottom-color: var(--mp-chrome-line); }
+.mp-statusbar { background: var(--mp-chrome-bg); border-bottom-color: var(--mp-chrome-line); }
+body, body.bslib-page-fill > .mp-main > .tabbable { background: var(--mp-canvas); }
+
+[data-mp-theme="dark"] {
+  --mp-chrome-bg: #1E2125; --mp-chrome-bar2: #24282D; --mp-chrome-text: #E4E5E1;
+  --mp-chrome-muted: #A3A6A0; --mp-chrome-line: #363B41; --mp-canvas: #15171A;
+}
+[data-mp-theme="dark"] .mp-topbar, [data-mp-theme="dark"] .mp-stagebar,
+[data-mp-theme="dark"] .mp-statusbar { color-scheme: dark; }
+[data-mp-theme="dark"] .mp-brand, [data-mp-theme="dark"] .mp-mode { color: var(--mp-chrome-text); }
+[data-mp-theme="dark"] .mp-mode:hover, [data-mp-theme="dark"] .mp-stage:hover { color: #9FD3BF; background: rgba(255,255,255,.04); }
+[data-mp-theme="dark"] .mp-mode.active, [data-mp-theme="dark"] .mp-stage.active {
+  color: #9FD3BF; background: rgba(159, 211, 191, .12); border-bottom-color: #6FB39A; }
+[data-mp-theme="dark"] .mp-stage { color: var(--mp-chrome-muted); }
+[data-mp-theme="dark"] .mp-stage .mp-stage-n { background: transparent; border-color: var(--mp-chrome-line); color: var(--mp-chrome-muted); }
+[data-mp-theme="dark"] .mp-stage.active .mp-stage-n { background: #6FB39A; border-color: #6FB39A; color: #15171A; }
+[data-mp-theme="dark"] .mp-stage.done .mp-stage-n { border-color: #6FB39A; color: #9FD3BF; }
+[data-mp-theme="dark"] .mp-stage.disabled { color: #6C7076; }
+[data-mp-theme="dark"] .mp-status-strip { color: var(--mp-chrome-muted); }
+[data-mp-theme="dark"] .mp-status-strip strong { color: var(--mp-chrome-text); }
+[data-mp-theme="dark"] .mp-topbar .btn-outline-secondary, [data-mp-theme="dark"] .mp-stagebar .btn-outline-secondary {
+  --bs-btn-bg: transparent; --bs-btn-color: var(--mp-chrome-text); --bs-btn-border-color: var(--mp-chrome-line);
+  --bs-btn-hover-bg: rgba(255,255,255,.08); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: var(--mp-chrome-muted); }
+/* Text placed straight on the canvas; cards (and everything in them,
+   including figures and tables) keep their light, print-like styling. */
+[data-mp-theme="dark"] .mp-page > .mp-note, [data-mp-theme="dark"] .mp-page > .mp-results > .shiny-html-output > .mp-note,
+[data-mp-theme="dark"] .mp-page-fill > .tabbable > .nav .nav-link { color: var(--mp-chrome-text); }
+[data-mp-theme="dark"] .mp-page .card { color: var(--mp-text); }
+
+/* ---- Plot images (forest plots are drawn at their download size) --------
+   Fit: scaled to the card, never cropped. 100/125/150 %: shown at that size;
+   a plot wider than its card scrolls inside its own box. */
+.mp-plot-box { width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden; text-align: left; }
+.mp-plot-box .shiny-image-output { width: 100% !important; height: auto !important; }
+.mp-plot-box img { display: block; height: auto; }
+[data-mp-zoom="fit"] .mp-plot-box img, .mp-has-alone .mp-plot-box img,
+html:not([data-mp-zoom]) .mp-plot-box img { max-width: 100%; }
+[data-mp-zoom="100"] .mp-plot-box img, [data-mp-zoom="125"] .mp-plot-box img,
+[data-mp-zoom="150"] .mp-plot-box img { max-width: none; }
+/* Other plots are drawn at their card width; they never exceed it. */
+.mp-results .shiny-plot-output img, .mp-result-card .shiny-plot-output img { max-width: 100%; height: auto; }

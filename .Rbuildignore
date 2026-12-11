@@ -35,3 +35,4 @@
 ^\.idea$
 ^.*\.log$
 ^Rplots.*\.pdf$
+^CRAN-SUBMISSION$

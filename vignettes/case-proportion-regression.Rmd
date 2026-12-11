@@ -20,6 +20,14 @@ This case study estimates tuberculosis event proportions in BCG study arms and
 then investigates latitude as a moderator. It demonstrates single-proportion
 transformations and the complete meta-regression workflow.
 
+<table class="at-a-glance">
+<tr><th>Question</th><td>What proportion of participants developed tuberculosis, and does latitude explain the differences between studies?</td></tr>
+<tr><th>Data</th><td><code>dat_bcg</code>: events and totals in the vaccinated arm of 13 trials, with latitude and allocation method.</td></tr>
+<tr><th>Analysis</th><td>Proportion meta-analysis on a transformed scale with subgroups; univariable meta-regression; predicted proportions; residual and influence diagnostics; categorical moderators and interactions.</td></tr>
+<tr><th>Outputs</th><td>Forest plot, meta-regression table, predictions, bubble plot with confidence and prediction bands, diagnostic plots.</td></tr>
+<tr><th>Report</th><td>Pooled proportion with 95% CI and prediction interval, the transformation used, the moderator estimate with its CI, residual heterogeneity and R&sup2;.</td></tr>
+</table>
+
 ```{r}
 library(metapropul)
 data("dat_bcg", package = "metapropul")

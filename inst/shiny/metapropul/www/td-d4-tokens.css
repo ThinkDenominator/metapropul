@@ -1,0 +1,58 @@
+/* Think Denominator GUI standard D4.0 reference kit: design tokens
+   Extracted verbatim from gtregression tag td-gui-d4.0-reference (commit f6767b4), inst/shiny/app.R, lines 5921-5974 of gta_css.
+   Scoped under html.gta-shell; tokens are CSS custom properties --gta-<name>. */
+
+/* ==== GT Analysis shared shell (D3). Scoped beneath html.gta-shell. ==== */
+/* ---- D3.0 design tokens ------------------------------------------------ */
+html.gta-shell {
+  --gta-ink: #1B1C1A;
+  --gta-text: #2C2D2B;
+  --gta-muted: #6A6C67;
+  --gta-faint: #9A9C97;
+  --gta-line: #E1E2DD;
+  --gta-line-strong: #C8C9C4;
+  --gta-surface: #FFFFFF;
+  --gta-subtle: #F6F6F3;
+  --gta-chrome: #1F2328;
+  --gta-chrome-text: #E7E8E5;
+  --gta-chrome-muted: #AEB2AC;
+  --gta-chrome-accent: #8FC2B1;
+  --gta-primary: #2F5D50;
+  --gta-primary-hover: #264C41;
+  --gta-primary-soft: #E6EFEB;
+  --gta-primary-line: #C7DCD3;
+  --gta-caution-ink: #9A5B0B;
+  --gta-caution-bg: #FFF6E8;
+  --gta-error-ink: #A1362A;
+  --gta-error-bg: #FBEEEC;
+  --gta-s1: 4px;
+  --gta-s2: 8px;
+  --gta-s3: 12px;
+  --gta-s4: 16px;
+  --gta-s5: 24px;
+  --gta-radius: 4px;
+  --gta-radius-chip: 11px;
+  --gta-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.08);
+  --gta-top-h: 44px;
+  --gta-toolbar-h: 40px;
+  --gta-results-head-h: 34px;
+  --gta-control-h: 28px;
+  --gta-chip-h: 22px;
+  --gta-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --gta-mono: Menlo, Consolas, 'Liberation Mono', monospace;
+  /* Existing D0/D2 tokens resolve to the D3 language. */
+  --gtw-accent: var(--gta-primary);
+  --gtw-accent-soft: var(--gta-primary-soft);
+  --gtw-primary: var(--gta-primary);
+  --gtw-line: var(--gta-line);
+  --gtw-line-strong: var(--gta-line-strong);
+  --gtw-subtle: var(--gta-subtle);
+  --gtw-canvas: var(--gta-surface);
+  --gtw-input-h: var(--gta-control-h);
+  --gtw-btn-h: var(--gta-control-h);
+  --gtwc-accent: var(--gta-primary);
+  --gtwc-accent-soft: var(--gta-primary-soft);
+  --gtwc-line: var(--gta-line);
+  --gtwc-line-strong: var(--gta-line-strong);
+  --gtwc-shadow: var(--gta-shadow);
+}

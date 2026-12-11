@@ -17,7 +17,8 @@ plot, the results table, subgroups, meta-regression, influence and
 cumulative analyses, publication-bias diagnostics and risk-of-bias
 figures. Every number comes from the established engines (`meta`,
 `metafor`, `metasens`); metapropul adds the workflow, the checks and the
-reporting.
+reporting. If you would rather not write code, the same functions sit
+behind a point-and-click app that writes the R code for you.
 
 ## Install
 
@@ -568,6 +569,22 @@ Every model object works with `forest_meta()`, `table_meta()`,
 `forest_influence()`, `forest_cumulative()`, `plot_heterogeneity()`,
 `plot_baujat()`, `publication_bias()` and `doi_plot()`.
 
+## The app
+
+```r
+install.packages(c("shiny", "bslib", "readxl"))   # once
+metapropul_app()
+```
+
+Data → Analyse → Explore → Assess → Report, with bundled examples on every
+data panel, CSV/Excel import with a template for each data type, every result
+exported as PNG/SVG/PDF/TIFF or Word/CSV/PDF, and **Customise**, **Export**
+and **Code** on every result: Code shows the exact R call that produced it.
+The Report stage writes the whole session as an R script or a Quarto
+document. Inside RStudio the app opens in a dialog window (also from
+*Addins ▸ metapropul*); elsewhere, in the browser. See
+`vignette("app", package = "metapropul")`.
+
 ## Learn more
 
 The vignettes are installed with the package and listed by
@@ -581,6 +598,7 @@ The vignettes are installed with the package and listed by
   `vignette("case-additional-models")` — worked reviews of binary,
   proportion, continuous and other outcomes
 - `vignette("umbrella-reviews")` — umbrella reviews
+- `vignette("app")` — the graphical interface
 
 metapropul is a [Think Denominator](https://thinkdenominator.com)
 package. Please report problems at

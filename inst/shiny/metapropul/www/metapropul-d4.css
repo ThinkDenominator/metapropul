@@ -1,0 +1,176 @@
+/* metapropul: Think Denominator GUI standard D4.0 layer.
+ *
+ * Adapted from the D4.0 reference kit (gtregression tag td-gui-d4.0-reference,
+ * commit f6767b4): 02-shell-and-d4-layout.css (Options drop-down, result
+ * header actions, Customise panel in place, workspace-width breakpoints) and
+ * 02b-customise-panels.css (panel head, body, sections, foot), mapped onto
+ * MetaPropel's own regions:
+ *   analysis bar    .mp-setup.gta-bar, Options beside Run (.gta-bar-run)
+ *   result          .mp-results; each card header is a result header
+ *                   (.gta-result-actions: Customise, Export, Code | Fit, Focus, View alone)
+ *   Customise panel aside.gta-customise, docked right of .gta-results in .gta-res-row
+ * Tokens: td-d4-tokens.css (verbatim). Breakpoints come from data-td-w on
+ * <html>, set from the width of the workspace (.gtw-main) by metapropul-d4.js:
+ * l >= 1100 px, m 900-1099 px, s 640-899 px, xs < 640 px.
+ * Presentation only: nothing here reaches R, a result or an exported file.
+ */
+
+/* ---- Analysis bar: Options beside Run ------------------------------------ */
+html.gta-shell .gta-bar-run { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--gta-s2); align-items: center; }
+/* Never hide these outputs while empty: Shiny does not render hidden outputs. */
+html.gta-shell .gta-bar-run > .shiny-html-output:last-child { padding-top: 1rem; }
+html.gta-shell .gta-opt { position: relative; display: inline-flex; }
+html.gta-shell .mp-setup .gta-opt-btn.gta-tb,
+html.gta-shell .mp-setup .mp-options-btn.gta-tb {
+  height: var(--gta-control-h);
+  padding: 0 9px;
+  margin: 0;
+  background: var(--gta-surface);
+  border: 1px solid var(--gta-line-strong);
+}
+html.gta-shell .gta-opt-btn .gta-caret { font-size: 9px; transition: transform 0.12s; }
+html.gta-shell .gta-opt-btn[aria-describedby] .gta-caret { transform: rotate(180deg); }
+html.gta-shell .gta-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  font-size: 10.5px; font-weight: 600; line-height: 1;
+  color: #fff; background: var(--gta-primary);
+}
+html.gta-shell .gta-badge[hidden] { display: none; }
+
+/* ---- Result header actions ------------------------------------------------ */
+html.gta-shell .gta-tb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  font-family: var(--gta-font);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--gta-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--gta-radius);
+  box-shadow: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+html.gta-shell .gta-tb:hover { background: var(--gta-subtle); color: var(--gta-text); }
+html.gta-shell .gta-tb:focus-visible { outline: 2px solid var(--gta-primary); outline-offset: 1px; }
+html.gta-shell .gta-tb > .fa, html.gta-shell .gta-tb > .fas,
+html.gta-shell .gta-tb > .fa-solid, html.gta-shell .gta-tb > svg { font-size: 12px; color: var(--gta-muted); }
+html.gta-shell .gta-tb[aria-pressed='true'] { color: var(--gta-primary); background: var(--gta-primary-soft); }
+html.gta-shell .gta-tb[aria-pressed='true'] > .fa-solid,
+html.gta-shell .gta-tb[aria-pressed='true'] > .fa,
+html.gta-shell .gta-tb[aria-pressed='true'] > svg { color: var(--gta-primary); }
+html.gta-shell .gta-tb:disabled, html.gta-shell .gta-tb[disabled] { color: var(--gta-faint); background: transparent; opacity: 1; cursor: default; }
+html.gta-shell .gta-result-actions { display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
+html.gta-shell .gta-result-actions > bslib-popover,
+html.gta-shell .gta-result-actions > .shiny-download-link { display: inline-flex; }
+html.gta-shell .gta-ra-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--gta-line); }
+html.gta-shell .gta-result-actions.gta-ra-compact .gta-tb-label,
+html.gta-shell[data-td-w='s'] .gta-result-actions .gta-tb-label,
+html.gta-shell[data-td-w='xs'] .gta-result-actions .gta-tb-label { display: none; }
+/* Card headers are result headers: title left, actions right, 34 px high. */
+html.gta-shell .mp-results .card > .card-header,
+html.gta-shell .mp-result-card > .card-header { min-height: var(--gta-results-head-h); padding-top: 3px; padding-bottom: 3px; }
+html.gta-shell .mp-card-header-row > .gta-result-actions { margin-left: auto; }
+
+/* ---- Customise panel in place, docked at the right of the result --------- */
+html.gta-shell .gta-res-row { display: flex; align-items: flex-start; gap: 0; min-width: 0; position: relative; }
+html.gta-shell .gta-res-row > .gta-results { flex: 1 1 auto; min-width: 0; }
+html.gta-shell .gta-customise { display: none; }
+html.gta-shell .mp-results.gta-cust-open .gta-res-row > .gta-customise {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 360px;
+  width: 360px;
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - var(--mp-chrome-h, 150px));
+  margin-left: var(--gta-s3);
+  background: var(--gta-surface);
+  border: 1px solid var(--gta-line);
+  border-radius: var(--gta-radius);
+}
+html.gta-shell[data-td-w='m'] .mp-results.gta-cust-open .gta-res-row > .gta-customise { flex-basis: 300px; width: 300px; }
+/* 640-899 px: the panel floats over the right of the result. */
+html.gta-shell[data-td-w='s'] .mp-results.gta-cust-open .gta-res-row > .gta-customise {
+  position: absolute; top: 0; right: 0; z-index: 30; width: 300px; max-height: none; margin: 0; box-shadow: var(--gta-shadow);
+}
+/* Below 640 px: a sheet over the whole result. */
+html.gta-shell[data-td-w='xs'] .mp-results.gta-cust-open .gta-res-row > .gta-customise {
+  position: absolute; inset: 0 0 auto 0; z-index: 40; width: auto; max-height: none; margin: 0; box-shadow: var(--gta-shadow);
+}
+html.gta-shell .gta-cust-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--gta-line); }
+html.gta-shell .gta-cust-title { font-size: 13px; font-weight: 600; color: var(--gta-ink); }
+html.gta-shell .gta-cust-head-end { display: inline-flex; align-items: center; gap: 4px; }
+html.gta-shell .gta-cust-count { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--gta-caution-bg); color: var(--gta-caution-ink); }
+html.gta-shell .gta-cust-count.gta-cust-count-none { background: transparent; font-weight: 400; color: var(--gta-faint); }
+html.gta-shell .gta-icon-btn { width: 26px; height: 26px; padding: 0; color: var(--gta-muted); background: transparent; border: 1px solid transparent; border-radius: var(--gta-radius); cursor: pointer; }
+html.gta-shell .gta-icon-btn:hover { background: var(--gta-subtle); color: var(--gta-ink); }
+html.gta-shell .gta-cust-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 2px 12px 12px; }
+html.gta-shell .gta-cust-section { margin-top: 10px; }
+html.gta-shell .gta-cust-heading { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gta-faint); }
+html.gta-shell .gta-cust-note { margin-top: 8px; font-size: 11.5px; color: var(--gta-faint); }
+html.gta-shell .gta-customise .form-group,
+html.gta-shell .gta-customise .shiny-input-container { width: 100% !important; margin: 0 0 6px; }
+html.gta-shell .gta-customise .form-group > label,
+html.gta-shell .gta-customise .control-label { font-size: 12.5px; font-weight: 400; margin-bottom: 2px; }
+html.gta-shell .gta-customise .form-control,
+html.gta-shell .gta-customise .form-select,
+html.gta-shell .gta-customise .selectize-input { min-height: 28px; padding-top: 3px; padding-bottom: 3px; font-size: 12.5px; }
+html.gta-shell .gta-customise .checkbox { margin: 0 0 4px; }
+html.gta-shell .gta-customise .checkbox label { display: inline-flex; align-items: center; gap: 6px; padding: 0; font-size: 12.5px; }
+html.gta-shell .gta-customise .checkbox input[type='checkbox'] { position: static; margin: 0; accent-color: var(--gta-primary); }
+html.gta-shell .gta-cust-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-top: 1px solid var(--gta-line); }
+html.gta-shell .gta-cust-hint { margin-left: auto; font-size: 12px; color: var(--gta-faint); }
+/* Field rows (section 8.5): label 42 %, input, Use default. */
+html.gta-shell .gta-cust-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; margin-bottom: 4px; }
+html.gta-shell .gta-cust-row > .form-group,
+html.gta-shell .gta-cust-row > .shiny-input-container { display: grid; grid-template-columns: 42% minmax(0, 1fr); align-items: center; gap: 8px; margin: 0; }
+html.gta-shell .gta-cust-row label { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 400; color: var(--gta-text); }
+/* Numbers and Order and colour use the same two-column rows. */
+html.gta-shell .gta-cust-section > .shiny-input-container:not(:has(.checkbox)) { display: grid; grid-template-columns: 42% minmax(0, 1fr); align-items: center; gap: 8px; margin: 0 28px 4px 0; }
+html.gta-shell .gta-cust-section > .shiny-input-container:not(:has(.checkbox)) > label { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.gta-shell .gta-cust-row .form-control { height: 28px; min-height: 28px; padding: 3px 8px; font-size: 12.5px; }
+html.gta-shell .gta-cust-row.gta-use-default .form-control::placeholder { font-style: italic; }
+html.gta-shell .gta-cust-default { width: 24px; height: 24px; padding: 0; font-size: 14px; line-height: 22px; color: var(--gta-muted); background: transparent; border: 1px solid transparent; border-radius: var(--gta-radius); cursor: pointer; }
+html.gta-shell .gta-cust-default:hover { background: var(--gta-subtle); color: var(--gta-ink); }
+html.gta-shell .gta-cust-row.gta-use-default .gta-cust-default { color: var(--gta-primary); background: var(--gta-primary-soft); }
+html.gta-shell .gta-cust-hidden { display: none; }
+html.gta-shell .gta-customise :focus-visible { outline: 2px solid var(--gta-primary); outline-offset: 1px; }
+
+/* Stale note and Settings used (section 6), above the result. */
+html.gta-shell .mp-stale { margin: 0 0 var(--gta-s3); padding: 8px 12px; font-size: 12px; color: var(--gta-caution-ink); background: var(--gta-caution-bg); border: 1px solid #EED9B8; border-radius: var(--gta-radius); }
+html.gta-shell .mp-stale-text .fa-triangle-exclamation, html.gta-shell .mp-stale-text svg { margin-right: 6px; }
+html.gta-shell .mp-settings-used { margin-top: 4px; color: var(--gta-text); }
+html.gta-shell .mp-settings-used > summary { cursor: pointer; font-weight: 600; color: var(--gta-caution-ink); }
+html.gta-shell .mp-settings-used .mp-code { margin: 6px 0 0; max-height: 220px; overflow: auto; }
+/* Code panel: unapplied changes are not in the code (section 10). */
+html.gta-shell .mp-code-unapplied { margin: 0 0 6px; padding: 4px 8px; font-size: 12px; color: var(--gta-caution-ink); background: var(--gta-caution-bg); border-radius: var(--gta-radius); }
+html.gta-shell .gta-tb .gta-caret { font-size: 9px; color: var(--gta-muted); }
+
+/* Focus (section 7): top bar, stage bar and analysis bar hidden; the result
+   header and the Customise panel stay. Esc returns. */
+html.gta-shell.mp-focus .mp-topbar,
+html.gta-shell.mp-focus .mp-stagebar { display: none !important; }
+
+/* View alone (section 7): the card fills the workspace; when its Customise
+   panel is open it stays available beside the card. */
+html.gta-shell.mp-has-alone .mp-results:not(:has(.mp-card-alone .mp-tb-customise)) .gta-customise { display: none !important; }
+html.gta-shell.mp-has-alone .mp-results.gta-cust-open:has(.mp-card-alone .mp-tb-customise) .mp-card-alone { right: calc(360px + 1.2rem) !important; }
+html.gta-shell.mp-has-alone[data-td-w='m'] .mp-results.gta-cust-open:has(.mp-card-alone .mp-tb-customise) .mp-card-alone { right: calc(300px + 1.2rem) !important; }
+html.gta-shell.mp-has-alone[data-td-w='s'] .mp-results.gta-cust-open:has(.mp-card-alone .mp-tb-customise) .mp-card-alone,
+html.gta-shell.mp-has-alone[data-td-w='xs'] .mp-results.gta-cust-open:has(.mp-card-alone .mp-tb-customise) .mp-card-alone { right: .6rem !important; }
+html.gta-shell.mp-has-alone .mp-results.gta-cust-open:has(.mp-card-alone .mp-tb-customise) .gta-res-row > .gta-customise {
+  position: fixed; top: .6rem; right: .6rem; bottom: .6rem; left: auto; z-index: 1051; width: 360px; max-height: none; margin: 0;
+}
+html.gta-shell.mp-has-alone[data-td-w='m'] .mp-results.gta-cust-open:has(.mp-card-alone .mp-tb-customise) .gta-res-row > .gta-customise,
+html.gta-shell.mp-has-alone[data-td-w='s'] .mp-results.gta-cust-open:has(.mp-card-alone .mp-tb-customise) .gta-res-row > .gta-customise { width: 300px; }
+html.gta-shell.mp-has-alone[data-td-w='xs'] .mp-results.gta-cust-open:has(.mp-card-alone .mp-tb-customise) .gta-res-row > .gta-customise { left: .6rem; width: auto; }
+/* Header without a title row (a few cards): actions float right. */
+html.gta-shell .card-header > .gta-result-actions { float: right; margin-left: .5rem; }

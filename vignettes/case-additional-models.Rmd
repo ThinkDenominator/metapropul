@@ -22,6 +22,14 @@ This case study covers three common situations that do not use raw two-arm
 means or binary-event counts: published estimates with standard errors,
 correlations with sample sizes, and incidence rates based on person-time.
 
+<table class="at-a-glance">
+<tr><th>Question</th><td>How to pool effects that are not two-group counts or means: published estimates, correlations and incidence rates.</td></tr>
+<tr><th>Data</th><td><code>Pagliaro1992</code> (log odds ratios and SEs), a small simulated set of correlations, <code>lungcancer</code> (deaths and person-years among smokers).</td></tr>
+<tr><th>Analysis</th><td>Generic inverse-variance pooling; correlations on Fisher's z; incidence rates per 100,000 person-years; leave-one-out and cumulative analyses.</td></tr>
+<tr><th>Outputs</th><td>Forest plots and tables on the natural scale of each effect.</td></tr>
+<tr><th>Report</th><td>The pooled estimate on its natural scale with 95% CI and prediction interval, the scale it was pooled on, and &tau;&sup2; and I&sup2;.</td></tr>
+</table>
+
 ## Generic inverse-variance meta-analysis
 
 `meta_generic()` pools study estimates when an effect and its uncertainty are

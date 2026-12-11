@@ -72,9 +72,54 @@ First CRAN release. Licensed under GPL-3.
   `plot_umbrella()` present the result. Example data: `umbrella_reviews`,
   `umbrella_primary`, `umbrella_overlap`.
 
+## Graphical interface
+
+* `metapropul_app()` opens a Shiny interface with a *Meta-analysis* mode
+  (Data > Analyse > Explore > Assess > Report) and an *Umbrella review* mode
+  (Data > Build > Assess > Report). Every result is a record that carries the
+  R code reproducing it; the Report stage assembles the session script, a
+  Quarto document that re-runs the session, and a bundle of every figure and
+  table. Forest plots are customised with the same vocabulary as
+  `forest_meta()`; the generated code is the package idiom.
+* The app follows the Think Denominator interface standard (D4.0): analysis
+  settings at the top with *Options* beside *Run*; each result header holds
+  *Customise*, *Export* and *Code*, then *Fit*, *Focus* and *View alone*; the
+  forest plot is customised in a panel on the right of the result, and
+  *Apply* redraws the stored result without refitting.
+* Results take the screen: results use the full window width; *Focus*
+  (Ctrl+Shift+F) hides the setup panels and is remembered between
+  sessions; *Fit* (screen only) and *View alone* leave exported files
+  unchanged; side-by-side
+  panels stack at 1280 px and below, and the chrome is compact and follows
+  the system's light or dark appearance. Hosts that embed the app can set
+  `options(metapropul.app_profile = "ondru", metapropul.app_theme = ,
+  metapropul.app_topbar = )` (or the same values in the page URL) to drop the
+  app's own title and Close button and use a single compact bar.
+* Forest plots in the app are drawn at the size of the downloaded figure and
+  scaled to their card, so study labels and the pooled row are never cut off
+  in a narrow window; in a wide window the plot is redrawn at the card width.
+  The exported plotting functions and their defaults are unchanged.
+* Embedding: `metapropul_app()` gains named arguments after `...` (positional
+  calls are unchanged): `data` (a data frame the Data stage opens on, so the
+  user does not import it again), `profile` and `theme` (display settings),
+  `output_dir` and `on_result` (a function called at once for each completed
+  result with the R code that produced it and its settings without the data;
+  when `output_dir` is set, the figures and tables made by running that code
+  are written by a separate R process and reported in a second call, so the
+  app never waits). Turning the browser off (`launch.browser = FALSE`)
+  starts the server only. Inside a host the app has no Close button and
+  never stops R; it writes only to `tempdir()` or `output_dir` and makes no
+  network requests.
+* Known limits of the embedding support: data handed over by a host
+  (`metapropul_app(data = )`) open in the meta-analysis mode only, not yet in
+  the umbrella-review mode; and only the app shell, status line, view tools
+  and data sources read their text from the strings table (`.mp_strings`) so
+  far. The stage modules still carry their text inline; it moves to the
+  table with the td-i18n work.
+
 ## Documentation
 
-* Vignettes: an introduction, input data formats,
+* Vignettes: an introduction, the graphical interface, input data formats,
   worked case studies for ratio, continuous and proportion outcomes,
   additional models, and umbrella reviews. Teaching data: `dat_bcg`,
   `dat_normand1999`, `Fleiss1993bin`, `Olkin95`, `Pagliaro1992`, `amlodipine`,

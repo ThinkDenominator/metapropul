@@ -37,8 +37,9 @@ Description: Fits and reports meta-analyses of odds ratios, risk ratios,
     <doi:10.1111/j.0006-341X.2000.00455.x>), limit meta-analysis (Rücker et
     al. (2011) <doi:10.1093/biostatistics/kxq046>) and the Doi plot with the
     LFK index (Furuya-Kanamori et al. (2018)
-    <doi:10.1097/XEB.0000000000000141>). Estimation is delegated to 'meta'
-    and 'metafor'.
+    <doi:10.1097/XEB.0000000000000141>). A 'shiny' interface,
+    metapropul_app(), runs the same workflow and shows the R code behind
+    every result. Estimation is delegated to 'meta' and 'metafor'.
 License: GPL-3
 URL: https://github.com/ThinkDenominator/metapropul
 BugReports: https://github.com/ThinkDenominator/metapropul/issues
@@ -63,13 +64,23 @@ Imports:
     tidyr,
     scales
 Suggests:
+    bslib (>= 0.9.0),
+    htmltools,
+    httpuv,
+    later,
+    pkgload,
+    processx,
+    readxl (>= 1.4.0),
+    rstudioapi,
+    shiny (>= 1.8.0),
     testthat (>= 3.0.0),
     knitr,
     rmarkdown,
     webshot2,
     chromote,
     spelling,
-    withr
+    withr,
+    writexl
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

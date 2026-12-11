@@ -1,0 +1,4 @@
+Name: metapropul
+Description: Open the metapropul interface (dialog window inside RStudio)
+Binding: metapropul_app
+Interactive: true

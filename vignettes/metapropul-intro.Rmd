@@ -13,7 +13,8 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 9,
 ```
 
 This tour fits one meta-analysis and produces every output a manuscript
-needs.
+needs. Everything shown here is also available, with the same results, in the
+app (`metapropul_app()`; see [the app article](app.html)).
 
 ```{r}
 library(metapropul)
@@ -154,7 +155,8 @@ lists every tool.
 
 Every function that draws or tabulates takes `save_as =` and `filename =`.
 In an R Markdown or Quarto document the tables render as tables and the plots
-as figures, as on this page.
+as figures, as on this page. In the app, the Report stage writes the whole
+session as an R script or a Quarto document.
 
 ## Where next
 
@@ -163,3 +165,4 @@ as figures, as on this page.
 - [Continuous outcomes and risk of bias](case-mean-appraisal.html)
 - [Correlations, rates and generic effects](case-additional-models.html)
 - [Umbrella reviews](umbrella-reviews.html)
+- [The app](app.html)

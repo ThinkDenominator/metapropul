@@ -9,6 +9,7 @@ test_that("the release API exposes the intended public functions", {
     "plot_appraisal", "plot_appraisal_summary", "plot_rob_summary",
     "plot_study_overlap", "plot_umbrella",
     "predict_meta_reg", "publication_bias", "sensitivity_umbrella_overlap",
+    "metapropul_app",
     "study_overlap", "table_cumulative_meta", "table_influence",
     "table_meta", "table_meta_reg", "table_publication_bias",
     "summarise_appraisal", "table_subgroups", "table_umbrella",

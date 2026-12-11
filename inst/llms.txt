@@ -53,6 +53,10 @@ Workflow: `umbrella_review()` → `diagnose_umbrella_primary()` (optional) → `
 - `table_umbrella(umb, classification =, grade =, save_as =)`, `plot_umbrella(umb, classification =)`.
 - `study_overlap(data, review, study, outcome = NULL, included = NULL)` — citation matrix, corrected covered area (CCA), Jaccard; `plot_study_overlap(ov, type = "citation_matrix"|"jaccard"|"cca"|"cca_summary")`; `sensitivity_umbrella_overlap(umb, overlap =, strategies = c("highest_quality", "most_recent", "most_comprehensive", "lowest_risk_of_bias", "largest_participant_count", "lowest_overlap", "user_selected"), user_selected = c(Outcome = "Review"))`.
 
+## Graphical interface
+
+`metapropul_app()` launches the interface (requires shiny, bslib): a meta-analysis mode (Data > Analyse > Explore > Assess > Report) and an umbrella-review mode (Data > Build > Assess > Report). `viewer = "auto"` (default) opens a 1200 x 800 dialog inside RStudio and the browser elsewhere; the *Addins > metapropul* entry calls the same function. Every result card shows the exact R code that produced it.
+
 ## Minimal example
 
 ```r
