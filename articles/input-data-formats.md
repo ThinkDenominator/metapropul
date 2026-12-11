@@ -1,19 +1,16 @@
 # Preparing CSV and Excel data
 
 `metapropul` expects one row per independent study or comparison. CSV
-and Excel headers can use any names: function arguments and the
-graphical interface map your headers to their statistical roles. Numeric
-analysis columns must contain numbers rather than formatted strings such
-as `"12%"` or `"1,250"`.
+and Excel headers can use any names: function arguments map your headers
+to their statistical roles. Numeric analysis columns must contain
+numbers rather than formatted strings such as `"12%"` or `"1,250"`.
 
 The optional `study` column identifies studies and the optional
 `subgroup` column identifies a completely observed subgroup. Merely
 having a subgroup column in the file does not request subgroup analysis:
-`subgroup = NULL` is the function default, and the GUI always starts at
-**None**. Select a subgroup only when it is scientifically intended.
-Avoid duplicate study labels where possible. The GUI shows the required
-headers for the selected analysis and provides a downloadable CSV
-template.
+`subgroup = NULL` is the function default. Select a subgroup only when
+it is scientifically intended. Avoid duplicate study labels where
+possible.
 
 ## Ratio outcomes: OR, RR, and HR
 
@@ -63,6 +60,12 @@ Hazard ratios cannot be reconstructed from simple event totals; use one
 of the two pre-computed formats. Do not enter a ratio as `effect` when
 `effect_scale = "log"`.
 
+Rows with missing, `NaN`, `Inf`, or `-Inf` analysis values are excluded
+with an explicit warning when `missing_action = "exclude"` (the
+default). The returned `exclusion_log` records the source row and
+reason. Set `missing_action = "error"` when the analysis must stop
+instead. Derived non-finite log effects follow the same audited policy.
+
 ## Continuous outcomes
 
 Raw MD or SMD analysis requires both group summaries:
@@ -72,33 +75,49 @@ Raw MD or SMD analysis requires both group summaries:
 | Study 1 |   12.1 |  3.2 |  60 |   14.0 |  3.5 |  58 |
 | Study 2 |   10.8 |  2.9 |  45 |   12.2 |  3.1 |  47 |
 
-Alternatively, use `effect`, `lower`, and `upper` for a reported MD or
-SMD. Use
-[`meta_generic()`](https://drrubesh.github.io/metapropul/reference/meta_generic.md)
-for a continuous effect supplied with an SE or variance.
+Alternatively, use `effect`, `lower`, and `upper`, or `effect` and `se`,
+for a reported MD or SMD. Use
+[`meta_generic()`](https://thinkdenominator.github.io/metapropul/reference/meta_generic.md)
+when uncertainty is supplied as a variance.
 
 ## Proportions
 
-Provide event counts and total sample sizes. Each event count must lie
-between zero and its corresponding total:
+Provide whole-number event counts and total sample sizes. Each event
+count must lie between zero and its corresponding positive total. Both
+`0/n` and `n/n` are valid boundary studies:
 
 | study   | event |   n | subgroup  |
 |:--------|------:|----:|:----------|
 | Study 1 |    18 | 200 | Hospital  |
 | Study 2 |     7 |  95 | Community |
 
+For inverse-variance logit models, `incr` and `method_incr` make the
+boundary continuity-correction policy explicit. A logistic GLMM is
+available as a random-effects sensitivity model. Freeman–Tukey is
+retained for sensitivity analysis and is back-transformed using the
+required study-specific or harmonic mean sample size; logit remains the
+recommended primary transformation.
+
 ## Generic inverse-variance effects
 
 Provide `effect` plus exactly one of `se`, `variance`, or the pair
 `lower` and `upper`. Effects stay on their analysis scale. For a log
 ratio and SE, choose `backtransform = "exp"`; for an untransformed
-estimate choose `"identity"`.
+estimate choose `"identity"`. Standard errors and variances must be
+finite and strictly positive. Confidence limits must be ordered, have
+non-zero width, and contain the estimate. Invalid rows follow the
+package-wide audited exclusion policy, or stop the analysis when
+`missing_action = "error"`.
 
 ## Correlations and incidence rates
 
 Correlation analysis requires `cor` and `n`; correlations must be
-strictly between -1 and 1 and `n` must exceed 3. Incidence-rate analysis
-requires non-negative `event` and positive `person_time` columns.
+strictly between -1 and 1 and `n` must be a whole number greater than 3.
+Incidence-rate analysis requires whole, non-negative `event` and
+positive `person_time` columns. Zero-event studies are valid. Use `incr`
+and `method_incr` to state whether the continuity correction applies
+only to zero-event studies, to all studies when a zero occurs, to every
+study, or is supplied directly by the user.
 
 ## Risk-of-bias files
 
@@ -113,9 +132,8 @@ generic three-level tool.
 Fit meta-regression using moderator columns in the primary study
 dataset. A prediction file contains only the moderator combinations to
 estimate: its headers and data types must match the moderators used in
-the model. Do not add effect estimates or standard errors. The GUI
-creates a template from the fitted model so categorical levels and
-numeric columns are preserved.
+the model. Do not add effect estimates or standard errors; keep
+categorical levels and numeric columns exactly as in the fitted model.
 
 ## Umbrella-review results
 

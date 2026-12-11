@@ -16,6 +16,7 @@ plot_baujat(
   width = 10,
   height = 8,
   label_threshold = 1,
+  pooled = c("auto", "common", "random"),
   ...
 )
 ```
@@ -24,12 +25,12 @@ plot_baujat(
 
 - object:
 
-  A `meta_prop`, `meta_ratio`, or `meta_mean` object.
+  A fitted metapropul meta-analysis object.
 
 - title:
 
-  Optional character string for the plot title. If `NULL` (default),
-  `"Baujat Plot"` is used. Set to `""` to suppress.
+  Optional character string for the plot title. No title is drawn when
+  `NULL` (default).
 
 - save_as:
 
@@ -53,6 +54,12 @@ plot_baujat(
   `mean + label_threshold * sd` on that axis. Default `1.0`; increase
   for fewer labels.
 
+- pooled:
+
+  Pooling model used to calculate influence: `"auto"` follows the fitted
+  metapropul model, while `"common"` and `"random"` request that model
+  explicitly.
+
 - ...:
 
   Currently unused; reserved for future arguments.
@@ -71,7 +78,7 @@ result <- meta_prop(
   data = dat_bcg, event = "tpos", n = "npos",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 plot_baujat(result)
 
 #> Baujat plot displayed in Viewer. Use save_as = 'pdf', 'png', or 'tiff' to export.

@@ -1,11 +1,9 @@
-# DOI plot for publication bias (small meta-analyses)
+# DOI plot and LFK index for funnel asymmetry
 
 Displays a DOI plot and LFK index using
 [`metasens::doiplot()`](https://rdrr.io/pkg/metasens/man/doiplot.html).
-Recommended for meta-analyses with fewer than 10 studies, where Egger's
-and Begg's tests have low power. For larger analyses, use
-[`publication_bias()`](https://drrubesh.github.io/metapropul/reference/publication_bias.md)
-instead.
+This is a complementary asymmetry diagnostic and should not be
+interpreted as proof of publication bias.
 
 ## Usage
 
@@ -25,7 +23,7 @@ doi_plot(
 
 - object:
 
-  A `meta_ratio`, `meta_mean`, or `meta_prop` object.
+  Any supported metapropul meta-analysis object.
 
 - title:
 
@@ -53,7 +51,9 @@ doi_plot(
 
 ## Value
 
-Invisibly returns `NULL`.
+Invisibly returns the
+[`metasens::lfkindex()`](https://rdrr.io/pkg/metasens/man/lfkindex.html)
+result used to draw the plot.
 
 ## Examples
 

@@ -1,10 +1,10 @@
 # Meta-regression
 
 Performs meta-regression on a fitted
-[`meta_ratio()`](https://drrubesh.github.io/metapropul/reference/meta_ratio.md),
-[`meta_mean()`](https://drrubesh.github.io/metapropul/reference/meta_mean.md),
+[`meta_ratio()`](https://thinkdenominator.github.io/metapropul/reference/meta_ratio.md),
+[`meta_mean()`](https://thinkdenominator.github.io/metapropul/reference/meta_mean.md),
 or
-[`meta_prop()`](https://drrubesh.github.io/metapropul/reference/meta_prop.md)
+[`meta_prop()`](https://thinkdenominator.github.io/metapropul/reference/meta_prop.md)
 object using
 [`metafor::rma()`](https://wviechtb.github.io/metafor/reference/rma.uni.html).
 
@@ -15,7 +15,7 @@ meta_reg(
   meta_object,
   data,
   moderators,
-  studylab,
+  studylab = NULL,
   reference_levels = NULL,
   center = NULL,
   scale = NULL,
@@ -30,10 +30,10 @@ meta_reg(
 - meta_object:
 
   A fitted object from
-  [`meta_ratio()`](https://drrubesh.github.io/metapropul/reference/meta_ratio.md),
-  [`meta_mean()`](https://drrubesh.github.io/metapropul/reference/meta_mean.md),
+  [`meta_ratio()`](https://thinkdenominator.github.io/metapropul/reference/meta_ratio.md),
+  [`meta_mean()`](https://thinkdenominator.github.io/metapropul/reference/meta_mean.md),
   or
-  [`meta_prop()`](https://drrubesh.github.io/metapropul/reference/meta_prop.md).
+  [`meta_prop()`](https://thinkdenominator.github.io/metapropul/reference/meta_prop.md).
 
 - data:
 
@@ -45,8 +45,10 @@ meta_reg(
 
 - studylab:
 
-  Character string naming the study label column in `data`. This is
-  required so studies are matched safely by label.
+  The study-label column in `data`, unquoted or as a string. Defaults to
+  the column the model was fitted with, so it is only needed when `data`
+  names it differently. Studies are matched by label, never by row
+  order.
 
 - reference_levels:
 
@@ -57,13 +59,14 @@ meta_reg(
 - center:
 
   Optional character vector naming numeric moderators to mean-center
-  before fitting.
+  before fitting, or `TRUE` for every numeric moderator.
 
 - scale:
 
   Optional character vector naming numeric moderators to standardise to
-  mean zero and unit standard deviation. A variable cannot be listed in
-  both `center` and `scale`.
+  mean zero and unit standard deviation, or `TRUE` for every numeric
+  moderator. A variable cannot be listed in both `center` and `scale`
+  (scaling already centres it).
 
 - test:
 
@@ -87,8 +90,9 @@ meta_reg(
 
 An object of class `"meta_reg"` containing the fitted
 [`metafor::rma`](https://wviechtb.github.io/metafor/reference/rma.uni.html)
-model, coefficient table, heterogeneity summary, R-squared analog,
-excluded study labels, measure metadata, and call.
+model, coefficient table, omnibus and term-level moderator tests,
+heterogeneity summary, R-squared analog, excluded study labels,
+preprocessing metadata, measure metadata, and call.
 
 ## Details
 
@@ -114,6 +118,14 @@ match the fitted studies. Continuous moderators must be numeric;
 categorical moderators may be character or factor. Subgroup analysis is
 not required to fit meta-regression.
 
+## Column names
+
+Every argument that names a column of the data may be given unquoted or
+as a string: `studylab = author` and `studylab = "author"` are the same.
+A variable that holds a column name (`col <- "author"; studylab = col`)
+also works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
+
 ## Examples
 
 ``` r
@@ -125,7 +137,7 @@ result <- meta_prop(
   n = "npos",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 reg <- meta_reg(
   meta_object = result,
   data = dat_bcg,
@@ -136,21 +148,21 @@ summary(reg)
 #> 
 #> Meta-regression Summary
 #> ------------------------
-#> # A tibble: 1 × 8
-#>   tau2_null  tau2 R2_analog   QE_pval    QM QM_pval k_included k_excluded
-#>       <dbl> <dbl>     <dbl>     <dbl> <dbl>   <dbl>      <int>      <int>
-#> 1      1.45  1.24      14.3 1.17e-203  3.05  0.0808         13          0
+#> Number of studies: 13
+#> Test of moderators: QM(df = 1) = 3.05, p = 0.081
+#> Residual heterogeneity: QE(df = 11) = 982.41, p < 0.001
+#> Tau² without moderators = 1.4477; residual Tau² = 1.2404; R² analog = 14.3%
 #> 
 #> Coefficients (model scale):
 #> ---------------------------
-#>      Term    Estimate     CI.Lower    CI.Upper      p.value
-#> 1 intrcpt -6.21184619 -7.821744797 -4.60194758 3.951372e-14
-#> 2   ablat  0.03993842 -0.004897628  0.08477447 8.083372e-02
+#>  Term    Estimate CI.Lower CI.Upper p.value
+#>  intrcpt -6.212   -7.822   -4.602   < 0.001
+#>  ablat   0.040    -0.005   0.085    0.081  
 #> 
 #> Moderator effects on odds-ratio scale:
 #> --------------------------------
-#>    Term Estimate  CI.Lower CI.Upper
-#> 1 ablat 1.040747 0.9951143 1.088472
+#>  Term  Estimate CI.Lower CI.Upper
+#>  ablat 1.041    0.995    1.088   
 #> 
 #> Notes
 #> -----
@@ -162,8 +174,7 @@ summary(reg)
 #>   - In models with interactions or uncentered continuous moderators, some
 #>   coefficient-based back-transformations may be difficult to interpret
 #>   because they depend on reference values of other moderators.
-#>   - R² analog = 14.3198620690409%: modest proportion of between-study
-#>   variance explained.
+#>   - R² analog: the moderators explain 14.3% of the between-study variance.
 #>   - QE tests residual heterogeneity after accounting for moderators.
 #>   - QM tests whether moderators jointly explain heterogeneity.
 #>   - Use object$meta to access the full rma() model.

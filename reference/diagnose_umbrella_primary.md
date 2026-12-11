@@ -90,7 +90,9 @@ diagnose_umbrella_primary(
 
 An `umbrella_primary_diagnostics` object. Its summary has one row per
 source review result and can be passed to
-[`classify_umbrella()`](https://drrubesh.github.io/metapropul/reference/classify_umbrella.md).
+[`classify_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/classify_umbrella.md).
+It records how the largest study was identified, whether that choice was
+tied, and why a small-study test was unavailable.
 
 ## CSV and Excel columns
 
@@ -99,3 +101,11 @@ review, study, effect, lower limit, and upper limit are required;
 participants are optional. Every outcome–review group must contain at
 least two unique primary studies. Studies from different reviews are
 never combined into a new pooled estimate.
+
+## Column names
+
+Every argument that names a column of the data may be given unquoted or
+as a string: `studylab = author` and `studylab = "author"` are the same.
+A variable that holds a column name (`col <- "author"; studylab = col`)
+also works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.

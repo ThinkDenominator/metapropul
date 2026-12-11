@@ -25,6 +25,7 @@ meta_ratio(
   measure = "OR",
   tau_method = "REML",
   ci_method = "HK",
+  hk_adhoc = c("none", "se", "ci", "iqwig6"),
   prediction_interval = TRUE,
   incr = 0.5,
   method_incr = c("only0", "if0all", "all", "user"),
@@ -32,6 +33,7 @@ meta_ratio(
   missing_action = c("exclude", "error"),
   duplicate_action = c("warn", "error", "make_unique"),
   singleton_action = c("warn", "retain", "omit", "error"),
+  subgroup_tau = c("separate", "common"),
   verbose = FALSE
 )
 ```
@@ -81,8 +83,10 @@ meta_ratio(
 - se:
 
   Optional character string giving the standard-error column for a
-  pre-computed log ratio. When supplied, set `effect_scale = "log"` and
-  do not supply `lower` or `upper`.
+  pre-computed log ratio. Standard errors must be finite and strictly
+  positive. When supplied, set `effect_scale = "log"` and do not supply
+  `lower` or `upper`. A standard error reported for an untransformed
+  ratio must not be passed here because its scale is ambiguous.
 
 - effect_scale:
 
@@ -107,7 +111,8 @@ meta_ratio(
   Optional single character string giving a completely observed subgroup
   column. At least two observed levels are required. Singleton levels
   are retained with a warning. The default `NULL` performs no subgroup
-  analysis; subgroup analysis must be requested explicitly.
+  analysis; subgroup analysis must be requested explicitly. Numeric
+  subgroup columns are treated as categorical with a warning.
 
 - model:
 
@@ -134,6 +139,16 @@ meta_ratio(
   confidence intervals. Options are `"HK"` (Hartung-Knapp), `"classic"`,
   and `"KR"`.
 
+- hk_adhoc:
+
+  Ad hoc variance correction for the Knapp-Hartung interval
+  (`ci_method = "HK"`): `"none"` (default, the unadjusted method),
+  `"se"` (use the classic standard error whenever it is larger; the
+  IQWiG recommendation), `"ci"` (use the wider of the two intervals) or
+  `"iqwig6"`. The unadjusted interval can be narrower than the classic
+  one, or collapse to a point, when studies are homogeneous; a warning
+  is issued when that happens.
+
 - prediction_interval:
 
   Logical; if `TRUE`, a prediction interval is computed for the pooled
@@ -157,7 +172,9 @@ meta_ratio(
 - missing_action:
 
   How incomplete analysis rows are handled: `"exclude"` records and
-  removes them, while `"error"` stops before fitting.
+  removes them, while `"error"` stops before fitting. When a subgroup is
+  requested, a missing subgroup assignment excludes that study from both
+  the overall and subgroup estimates.
 
 - duplicate_action:
 
@@ -169,6 +186,12 @@ meta_ratio(
 
   Handling of subgroup levels containing one study: `"warn"`,
   `"retain"`, `"omit"`, or `"error"`.
+
+- subgroup_tau:
+
+  Whether subgroup random-effects models estimate `"separate"`
+  between-study variances (default) or use a `"common"` tau-squared
+  across subgroups.
 
 - verbose:
 
@@ -193,11 +216,15 @@ An object of class `"meta_ratio"` containing:
 
 ## Details
 
-Two input formats are supported:
+Four input arrangements are supported:
 
 - Raw 2 x 2 data using `event.e`, `n.e`, `event.c`, and `n.c`
 
-- Pre-computed effect sizes using `effect`, `lower`, and `upper`
+- Reported OR, RR, or HR values and confidence limits using `effect`,
+  `lower`, and `upper` on the ratio scale
+
+- Log OR, log RR, or log HR values and confidence limits using `effect`,
+  `lower`, and `upper`, with `effect_scale = "log"`
 
 - Log OR, log RR, or log HR estimates using `effect` and `se`, with
   `effect_scale = "log"`
@@ -216,9 +243,12 @@ pre-computed paths are fitted with
 [`meta::metagen()`](https://rdrr.io/pkg/meta/man/metagen.html).
 
 When pre-computed effect sizes are used, studies with non-finite
-log-transformed values are excluded with a warning. This commonly occurs
-when odds ratios, risk ratios, or confidence intervals are not finite,
-for example because of zero cells or invalid bounds.
+log-transformed values or non-positive standard errors are excluded with
+a warning under `missing_action = "exclude"`; use `"error"` for strict
+validation. A zero standard error is not a zero-event correction: it
+implies infinite precision and is therefore invalid. Zero event cells in
+raw 2 x 2 data are valid and are handled by `incr`, `method_incr`, and
+`allstudies`.
 
 Results from the raw-data and pre-computed effect-size paths may differ
 if zero-cell corrections were applied in the original study calculations
@@ -236,6 +266,14 @@ Study-label and subgroup columns may contain text. Column headers do not
 need to use these exact names because arguments map the user's headers
 explicitly.
 
+## Column names
+
+Every argument that names a column of the data may be given unquoted or
+as a string: `studylab = author` and `studylab = "author"` are the same.
+A variable that holds a column name (`col <- "author"; studylab = col`)
+also works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
+
 ## Examples
 
 ``` r
@@ -249,5 +287,5 @@ result <- meta_ratio(
   n.c = "cneg",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 ```

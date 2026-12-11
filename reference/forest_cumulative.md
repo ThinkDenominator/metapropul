@@ -1,7 +1,7 @@
 # Cumulative forest plot
 
-Produces a cumulative forest plot from a `meta_ratio`, `meta_mean`, or
-`meta_prop` object. Each row shows the pooled estimate after
+Produces a cumulative forest plot from any fitted metapropul
+meta-analysis object. Each row shows the pooled estimate after
 sequentially adding one more study in the order supplied.
 
 ## Usage
@@ -12,7 +12,7 @@ forest_cumulative(
   title = NULL,
   layout = "RevMan5",
   prediction = FALSE,
-  overall = TRUE,
+  pooled = TRUE,
   save_as = c("viewer", "pdf", "png", "tiff"),
   filename = NULL,
   width = NULL,
@@ -25,7 +25,7 @@ forest_cumulative(
 
 - object:
 
-  A `meta_ratio`, `meta_mean`, or `meta_prop` object.
+  A fitted metapropul meta-analysis object.
 
 - title:
 
@@ -40,11 +40,13 @@ forest_cumulative(
 
 - prediction:
 
-  Logical; show a prediction interval (default `FALSE`).
+  Show the prediction interval (default `FALSE`); a string shows it with
+  that row text.
 
-- overall:
+- pooled:
 
-  Logical; show the overall cumulative estimate (default `TRUE`).
+  Show the overall cumulative estimate (default `TRUE`); a string shows
+  it with that row text.
 
 - save_as:
 
@@ -66,7 +68,12 @@ forest_cumulative(
 
 - ...:
 
-  Additional arguments passed to
+  The appearance arguments of
+  [`forest_meta`](https://thinkdenominator.github.io/metapropul/reference/forest_meta.md)
+  that apply to a cumulative plot (`study`, `effect`, `ci`, `axis`,
+  `weight`, `heterogeneity`, `digits`, `digits_weight`, `colour`,
+  `colour_diamond`, `colour_prediction`, `footer`), then anything else
+  for
   [`meta::forest()`](https://wviechtb.github.io/metafor/reference/forest.html).
 
 ## Value
@@ -93,7 +100,7 @@ result <- meta_prop(
   data = dat_bcg, event = "tpos", n = "npos",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 forest_cumulative(result)
 
 #> Forest plot displayed in Viewer. Use save_as = 'pdf' or 'png' for publication-quality export.

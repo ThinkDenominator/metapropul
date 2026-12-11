@@ -25,7 +25,7 @@ plot_umbrella(
 - classification:
 
   Optional output from
-  [`classify_umbrella()`](https://drrubesh.github.io/metapropul/reference/classify_umbrella.md)
+  [`classify_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/classify_umbrella.md)
   for colours.
 
 - title:

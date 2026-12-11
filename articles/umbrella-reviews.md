@@ -38,7 +38,14 @@ umbrella
 #> Systematic reviews/meta-analyses: 4 
 #> Outcomes: 2 
 #> Outcomes represented by multiple reviews: 2 
-#> Effect scale: ratio
+#> Effect scale: ratio 
+#> 
+#> Reported results (as published; not pooled)
+#>  Outcome                Review   Estimate [95% CI] k  I2 (%) p      
+#>  Cardiovascular disease Review A 0.78 [0.70; 0.87] 14 20     < 0.001
+#>  Cardiovascular disease Review B 0.83 [0.75; 0.92] 11 45     < 0.001
+#>  Mortality              Review C 1.12 [1.02; 1.23] 8  55     0.010  
+#>  Mortality              Review D 1.06 [0.97; 1.16] 12 40     0.120
 ```
 
 ## Credibility, GRADE, and review quality
@@ -80,12 +87,12 @@ quality
 #> 4 Mortality              Review D AMSTAR2 High
 ```
 
-[`classify_umbrella()`](https://drrubesh.github.io/metapropul/reference/classify_umbrella.md)
+[`classify_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/classify_umbrella.md)
 applies quantitative credibility rules.
-[`grade_umbrella()`](https://drrubesh.github.io/metapropul/reference/grade_umbrella.md)
+[`grade_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/grade_umbrella.md)
 records reviewer-supplied GRADE judgements; it does not infer GRADE
 domains from statistical results.
-[`assess_review_quality()`](https://drrubesh.github.io/metapropul/reference/assess_review_quality.md)
+[`assess_review_quality()`](https://thinkdenominator.github.io/metapropul/reference/assess_review_quality.md)
 records AMSTAR 2 or ROBIS results.
 
 ``` r
@@ -93,15 +100,15 @@ records AMSTAR 2 or ROBIS results.
 render_gt(table_umbrella(umbrella, credibility, grade))
 ```
 
-| Review | Reported estimate \[95% CI\] | Studies | Participants | I2 (%) | Conclusion | Credibility | GRADE |
+| Review | Reported estimate \[95% CI\] | Studies | Participants | I² (%) | 95% CI vs null | Credibility | GRADE |
 |:---|:---|:---|:---|:---|:---|:---|:---|
 | Cardiovascular disease |  |  |  |  |  |  |  |
-| Review A | 0.780 \[0.700, 0.870\] | 14 | 3000 | 20 | Below null | Class III - suggestive | high |
-| Review B | 0.830 \[0.750, 0.920\] | 11 | 2500 | 45 | Below null | Class III - suggestive | moderate |
+| Review A | 0.780 \[0.700, 0.870\] | 14 | 3,000 | 20 | CI below null | Class III - suggestive | High |
+| Review B | 0.830 \[0.750, 0.920\] | 11 | 2,500 | 45 | CI below null | Class III - suggestive | Moderate |
 | Mortality |  |  |  |  |  |  |  |
-| Review C | 1.120 \[1.020, 1.230\] | 8 | 1800 | 55 | Above null | Class IV - weak | low |
-| Review D | 1.060 \[0.970, 1.160\] | 12 | 2200 | 40 | No clear effect | Not significant | high |
-| Each row is a reported meta-analysis result; no review-level pooling was performed. |  |  |  |  |  |  |  |
+| Review C | 1.120 \[1.020, 1.230\] | 8 | 1,800 | 55 | CI above null | Class IV - weak | Low |
+| Review D | 1.060 \[0.970, 1.160\] | 12 | 2,200 | 40 | CI includes null | Not significant | High |
+| One row per reported meta-analysis result; reviews are not pooled. I² as reported by each review. |  |  |  |  |  |  |  |
 
 ``` r
 
@@ -140,15 +147,16 @@ primary_diagnostics <- diagnose_umbrella_primary(
   participants = "participants", min_egger = 3
 )
 primary_diagnostics$summary
-#> # A tibble: 4 × 13
-#>   Outcome       Review PrimaryStudies LargestStudy LargestEstimate LargestStudyP
-#>   <chr>         <chr>           <int> <chr>                  <dbl>         <dbl>
-#> 1 Cardiovascul… Revie…              5 Review A-S5            0.853         0.322
-#> 2 Cardiovascul… Revie…              5 Review B-S5            0.908         0.547
-#> 3 Mortality     Revie…              5 Review C-S5            1.23          0.204
-#> 4 Mortality     Revie…              5 Review D-S5            1.16          0.354
-#> # ℹ 7 more variables: SmallStudyZ <dbl>, SmallStudyP <dbl>,
-#> #   SmallStudyAvailable <lgl>, ObservedSignificant <int>,
+#> # A tibble: 4 × 16
+#>   Outcome   Review PrimaryStudies LargestStudy LargestStudyBasis LargestStudyTie
+#>   <chr>     <chr>           <int> <chr>        <chr>             <lgl>          
+#> 1 Cardiova… Revie…              5 Review A-S5  participants      FALSE          
+#> 2 Cardiova… Revie…              5 Review B-S5  participants      FALSE          
+#> 3 Mortality Revie…              5 Review C-S5  participants      FALSE          
+#> 4 Mortality Revie…              5 Review D-S5  participants      FALSE          
+#> # ℹ 10 more variables: LargestEstimate <dbl>, LargestStudyP <dbl>,
+#> #   SmallStudyZ <dbl>, SmallStudyP <dbl>, SmallStudyAvailable <lgl>,
+#> #   SmallStudyReason <chr>, ObservedSignificant <int>,
 #> #   ExpectedSignificant <dbl>, ExcessSignificanceP <dbl>,
 #> #   ExcessSignificance <lgl>
 classify_umbrella(umbrella, primary_diagnostics)[,
@@ -161,6 +169,16 @@ classify_umbrella(umbrella, primary_diagnostics)[,
 #> 3 Mortality              Review C Class IV - weak       
 #> 4 Mortality              Review D Not significant
 ```
+
+The diagnostic summary records whether the largest study was selected
+using participant count or precision and flags ties. Egger testing is
+performed only within each source meta-analysis and only when
+`min_egger` is reached. When it is unavailable, `SmallStudyReason`
+distinguishes insufficient study count from model failure.
+Excess-significance calculations report both the observed and expected
+numbers of significant primary studies. These diagnostics inform the
+quantitative credibility classification; they are not automated GRADE,
+AMSTAR 2, or ROBIS judgements.
 
 ## Primary-study overlap
 
@@ -188,12 +206,15 @@ overlap$pairwise
 #> #   Overlap.minimum <dbl>
 ```
 
-[`plot_study_overlap()`](https://drrubesh.github.io/metapropul/reference/plot_study_overlap.md)
+[`plot_study_overlap()`](https://thinkdenominator.github.io/metapropul/reference/plot_study_overlap.md)
 displays the citation matrix, pairwise Jaccard overlap, or corrected
 covered area.
-[`sensitivity_umbrella_overlap()`](https://drrubesh.github.io/metapropul/reference/sensitivity_umbrella_overlap.md)
+[`sensitivity_umbrella_overlap()`](https://thinkdenominator.github.io/metapropul/reference/sensitivity_umbrella_overlap.md)
 compares which reported review would be retained under prespecified
-selection strategies; it does not pool the selected reviews.
+selection strategies; it does not pool the selected reviews. For
+multiple outcomes, use the named `overlap$matrices` list. The
+convenience `overlap$matrix` is deliberately `NULL`, because combining
+outcome-specific memberships could overwrite cells.
 
 ``` r
 
@@ -217,9 +238,11 @@ plot_study_overlap(overlap, type = "cca")
 ![](umbrella-reviews_files/figure-html/cca-plot-1.png)
 
 The triangular CCA heatmap follows the convention used by `ccaR`:
-pairwise CCA percentages appear below the diagonal, while grey diagonal
-cells show the number of unique primary studies in each review. For
-several outcomes, an overall summary bar plot is also available.
+pairwise CCA percentages occupy one triangle, while grey diagonal cells
+show the number of studies found only in that review and the total
+number included by that review. Structural missing cells are removed
+from the CCA denominator. For several outcomes, an overall summary bar
+plot is also available.
 
 ``` r
 
@@ -231,7 +254,11 @@ plot_study_overlap(overlap, type = "cca_summary")
 ## Review-selection sensitivity
 
 Selection strategies choose one already reported result per outcome;
-they do not calculate a synthesis across reviews.
+they do not calculate a synthesis across reviews. `lowest_overlap`
+minimises the mean adjusted pairwise CCA by default. Set
+`overlap_metric = "jaccard"` or `"overlap_minimum"` for an explicitly
+labelled sensitivity analysis; the returned `SelectionMetric` and
+`SelectionScore` make that decision auditable.
 
 ``` r
 
@@ -246,22 +273,23 @@ sensitivity_umbrella_overlap(
     "Cardiovascular disease" = "Review B",
     "Mortality" = "Review D"
   )
-)[, c("Outcome", "Review", "Strategy", "Estimate")]
-#> # A tibble: 14 × 4
-#>    Outcome                Review   Strategy                  Estimate
-#>    <chr>                  <chr>    <chr>                        <dbl>
-#>  1 Cardiovascular disease Review A highest_quality               0.78
-#>  2 Mortality              Review D highest_quality               1.06
-#>  3 Cardiovascular disease Review A lowest_risk_of_bias           0.78
-#>  4 Mortality              Review D lowest_risk_of_bias           1.06
-#>  5 Cardiovascular disease Review B most_recent                   0.83
-#>  6 Mortality              Review D most_recent                   1.06
-#>  7 Cardiovascular disease Review A most_comprehensive            0.78
-#>  8 Mortality              Review D most_comprehensive            1.06
-#>  9 Cardiovascular disease Review A largest_participant_count     0.78
-#> 10 Mortality              Review D largest_participant_count     1.06
-#> 11 Cardiovascular disease Review B lowest_overlap                0.83
-#> 12 Mortality              Review D lowest_overlap                1.06
-#> 13 Cardiovascular disease Review B user_selected                 0.83
-#> 14 Mortality              Review D user_selected                 1.06
+)[, c("Outcome", "Review", "Strategy", "SelectionMetric",
+  "SelectionScore", "Estimate")]
+#> Warning: No usable 'lowest_overlap' ranking data for outcome 'Mortality'.
+#> # A tibble: 13 × 6
+#>    Outcome               Review Strategy SelectionMetric SelectionScore Estimate
+#>    <chr>                 <chr>  <chr>    <chr>                    <dbl>    <dbl>
+#>  1 Cardiovascular disea… Revie… highest… highest_quality            4       0.78
+#>  2 Mortality             Revie… highest… highest_quality            4       1.06
+#>  3 Cardiovascular disea… Revie… lowest_… lowest_risk_of…            3       0.78
+#>  4 Mortality             Revie… lowest_… lowest_risk_of…            3       1.06
+#>  5 Cardiovascular disea… Revie… most_re… most_recent             2024       0.83
+#>  6 Mortality             Revie… most_re… most_recent             2025       1.06
+#>  7 Cardiovascular disea… Revie… most_co… most_comprehen…           14       0.78
+#>  8 Mortality             Revie… most_co… most_comprehen…           12       1.06
+#>  9 Cardiovascular disea… Revie… largest… largest_partic…         3000       0.78
+#> 10 Mortality             Revie… largest… largest_partic…         2200       1.06
+#> 11 Cardiovascular disea… Revie… lowest_… cca                        0.6     0.83
+#> 12 Cardiovascular disea… Revie… user_se… user_selected             NA       0.83
+#> 13 Mortality             Revie… user_se… user_selected             NA       1.06
 ```

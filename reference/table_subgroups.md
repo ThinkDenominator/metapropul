@@ -6,15 +6,21 @@ differences, or formats them as a `gt` table.
 ## Usage
 
 ``` r
-table_subgroups(object, output = c("gt", "data"), digits = 3L, title = NULL)
+table_subgroups(
+  object,
+  output = c("gt", "data"),
+  digits = 3L,
+  title = NULL,
+  save_as = c("viewer", "docx", "pdf"),
+  filename = NULL
+)
 ```
 
 ## Arguments
 
 - object:
 
-  A `meta_ratio`, `meta_mean`, or `meta_prop` object fitted with a
-  subgroup variable.
+  Any fitted metapropul meta-analysis object with a subgroup variable.
 
 - output:
 
@@ -28,7 +34,16 @@ table_subgroups(object, output = c("gt", "data"), digits = 3L, title = NULL)
 
   Optional table title.
 
+- save_as:
+
+  One of `"viewer"`, `"docx"`, or `"pdf"`. Ignored when
+  `output = "data"`.
+
+- filename:
+
+  Optional export path.
+
 ## Value
 
-A `gt` table or a list containing subgroup estimates and the
-subgroup-difference test.
+A `gt` table, invisibly when saved, or a list containing subgroup
+estimates and the subgroup-difference test.

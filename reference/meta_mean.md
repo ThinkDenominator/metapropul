@@ -3,7 +3,7 @@
 Performs a meta-analysis of continuous outcomes using mean difference
 (MD) or standardised mean difference (SMD). Accepts either raw
 group-level statistics or pre-computed effect sizes with confidence
-intervals.
+intervals or standard errors.
 
 ## Usage
 
@@ -26,11 +26,14 @@ meta_mean(
   measure = "MD",
   tau_method = "REML",
   ci_method = "HK",
+  hk_adhoc = c("none", "se", "ci", "iqwig6"),
   prediction_interval = TRUE,
   missing_action = c("exclude", "error"),
   duplicate_action = c("warn", "error", "make_unique"),
   singleton_action = c("warn", "retain", "omit", "error"),
-  verbose = FALSE
+  subgroup_tau = c("separate", "common"),
+  verbose = FALSE,
+  se = NULL
 )
 ```
 
@@ -89,7 +92,8 @@ meta_mean(
 
   Optional single character string naming a completely observed subgroup
   variable with at least two levels. The default `NULL` performs no
-  subgroup analysis.
+  subgroup analysis. Numeric subgroup columns are treated as categorical
+  with a warning.
 
 - model:
 
@@ -108,6 +112,16 @@ meta_mean(
   CI method for the pooled estimate. `"HK"` (default), `"classic"`, or
   `"KR"`.
 
+- hk_adhoc:
+
+  Ad hoc variance correction for the Knapp-Hartung interval
+  (`ci_method = "HK"`): `"none"` (default, the unadjusted method),
+  `"se"` (use the classic standard error whenever it is larger; the
+  IQWiG recommendation), `"ci"` (use the wider of the two intervals) or
+  `"iqwig6"`. The unadjusted interval can be narrower than the classic
+  one, or collapse to a point, when studies are homogeneous; a warning
+  is issued when that happens.
+
 - prediction_interval:
 
   Logical. Compute a prediction interval (default `TRUE`).
@@ -115,7 +129,9 @@ meta_mean(
 - missing_action:
 
   How incomplete analysis rows are handled: `"exclude"` records and
-  removes them, while `"error"` stops before fitting.
+  removes them, while `"error"` stops before fitting. When a subgroup is
+  requested, a missing subgroup assignment excludes that study from both
+  the overall and subgroup estimates.
 
 - duplicate_action:
 
@@ -128,9 +144,20 @@ meta_mean(
   Handling of subgroup levels containing one study: `"warn"`,
   `"retain"`, `"omit"`, or `"error"`.
 
+- subgroup_tau:
+
+  Whether subgroup random-effects models estimate `"separate"`
+  between-study variances (default) or use a `"common"` tau-squared
+  across subgroups.
+
 - verbose:
 
   Logical. Print progress messages (default `FALSE`).
+
+- se:
+
+  Optional column name for the standard error of a pre-computed MD or
+  SMD. Supply either `se` or both `lower` and `upper`, not both.
 
 ## Value
 
@@ -143,8 +170,14 @@ influence results, and the requested model settings.
 Raw arm-level inputs are fitted with
 [`meta::metacont()`](https://rdrr.io/pkg/meta/man/metacont.html).
 Pre-computed MD or SMD estimates are fitted with
-[`meta::metagen()`](https://rdrr.io/pkg/meta/man/metagen.html); their
-standard errors are reconstructed from `lower`, `upper`, and `ci_level`.
+[`meta::metagen()`](https://rdrr.io/pkg/meta/man/metagen.html); standard
+errors may be supplied directly or reconstructed from `lower`, `upper`,
+and `ci_level`. Rows with a non-positive SD or sample size, or a
+non-positive effect SE, cannot provide valid inverse-variance
+information and are audited and excluded by default;
+`missing_action = "error"` requests strict failure. A zero SD is not
+treated like a zero event count: users should verify it against the
+source or apply a prespecified SD imputation method before analysis.
 Subgroup estimates are extracted from that same fitted model, so the
 confidence-interval and heterogeneity methods remain consistent with the
 overall analysis.
@@ -153,12 +186,20 @@ overall analysis.
 
 Use one row per independent comparison. Raw data require numeric columns
 for treatment mean, SD, and sample size and control mean, SD, and sample
-size. Pre-computed data require numeric `effect`, `lower`, and `upper`
-columns on the MD or SMD scale. To pool a continuous effect supplied
-with a standard error or variance, use
-[`meta_generic()`](https://drrubesh.github.io/metapropul/reference/meta_generic.md)
+size. Pre-computed data require numeric `effect` and `se`, or `effect`,
+`lower`, and `upper`, columns on the MD or SMD scale. To pool an effect
+supplied as a variance, use
+[`meta_generic()`](https://thinkdenominator.github.io/metapropul/reference/meta_generic.md)
 with `backtransform = "identity"`. Column headers may differ because
-each is mapped by its argument.
+arguments map the user's headers explicitly.
+
+## Column names
+
+Every argument that names a column of the data may be given unquoted or
+as a string: `studylab = author` and `studylab = "author"` are the same.
+A variable that holds a column name (`col <- "author"; studylab = col`)
+also works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
 
 ## Examples
 
@@ -188,20 +229,7 @@ summary(result)
 #> Notes
 #> -----
 #>   - Continuous outcomes pooled as MD.
-#>   - I² quantifies the proportion of total observed variability attributable
-#>   to between-study heterogeneity rather than sampling error.
-#>   - However, I² increases with study precision and may approach 100% even
-#>   when Tau² remains unchanged.
-#>   - Therefore, I² should not be used alone to judge heterogeneity or decide
-#>   whether studies should be pooled.
-#>   - Tau² represents the variance of true effects across studies and is
-#>   generally more informative than I² for judging the magnitude of
-#>   heterogeneity.
-#>   - The prediction interval shows the range of effects expected in a new
-#>   study and helps assess clinical relevance.
 #>   - Confidence interval method for random-effects model: HK.
-#>   - Decisions to pool studies should be based on clinical relevance, not
-#>   solely on statistical heterogeneity.
 #> 
 #> For study-level results: object$table
 # }

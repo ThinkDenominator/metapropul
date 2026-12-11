@@ -1,7 +1,7 @@
 # Leave-one-out influence table
 
 Produces a publication-ready table of leave-one-out pooled estimates
-from a `meta_ratio`, `meta_mean`, or `meta_prop` object.
+from a any fitted metapropul meta-analysis object.
 
 ## Usage
 
@@ -19,7 +19,7 @@ table_influence(
 
 - object:
 
-  A `meta_ratio`, `meta_mean`, or `meta_prop` object.
+  A fitted metapropul meta-analysis object.
 
 - title:
 
@@ -55,7 +55,7 @@ result <- meta_prop(
   n = "npos",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 table_influence(result)
 #> <div id="eexombwkke" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 #>   <style>#eexombwkke table {
@@ -174,8 +174,8 @@ table_influence(result)
 #>   border-right-width: 1px;
 #>   border-right-color: #D3D3D3;
 #>   vertical-align: bottom;
-#>   padding-top: 5px;
-#>   padding-bottom: 6px;
+#>   padding-top: 9px;
+#>   padding-bottom: 10px;
 #>   padding-left: 5px;
 #>   padding-right: 5px;
 #>   overflow-x: hidden;
@@ -206,8 +206,8 @@ table_influence(result)
 #>   border-bottom-width: 2px;
 #>   border-bottom-color: #D3D3D3;
 #>   vertical-align: bottom;
-#>   padding-top: 5px;
-#>   padding-bottom: 5px;
+#>   padding-top: 9px;
+#>   padding-bottom: 9px;
 #>   overflow-x: hidden;
 #>   display: inline-block;
 #>   width: 100%;
@@ -267,14 +267,14 @@ table_influence(result)
 #> }
 #> 
 #> #eexombwkke .gt_row {
-#>   padding-top: 8px;
-#>   padding-bottom: 8px;
+#>   padding-top: 7px;
+#>   padding-bottom: 7px;
 #>   padding-left: 5px;
 #>   padding-right: 5px;
 #>   margin: 10px;
 #>   border-top-style: solid;
 #>   border-top-width: 1px;
-#>   border-top-color: #D3D3D3;
+#>   border-top-color: #E5E7EB;
 #>   border-left-style: none;
 #>   border-left-width: 1px;
 #>   border-left-color: #D3D3D3;
@@ -509,69 +509,69 @@ table_influence(result)
 #>   <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
 #>   <thead>
 #>     <tr class="gt_col_headings">
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Study">Study</th>
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Estimate-[95%-CI]">Pooled Proportion (%)</th>
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="I²-(%-variability)">I² (% variability)<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></th>
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Tau²">Tau²</th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="Study">Study</th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="Estimate-[95%-CI]">Pooled Proportion (%)</th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="I²-(%-variability)">I² (% variability)<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="Tau²">Tau²</th>
 #>     </tr>
 #>   </thead>
 #>   <tbody class="gt_table_body">
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Aronson</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.67 [0.31 – 1.42]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.7% [0.3%, 1.4%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.3985</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Ferguson &amp; Simes</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.69 [0.31 – 1.52]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.7% [0.3%, 1.5%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.4932</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Rosenthal et al</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.72 [0.32 – 1.59]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.7% [0.3%, 1.6%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.5428</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Hart &amp; Sutherland</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.78 [0.35 – 1.74]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.8% [0.3%, 1.7%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.5645</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Frimodt-Moller et al</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.76 [0.34 – 1.7]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.8% [0.3%, 1.7%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.5867</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Stein &amp; Aronson</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.56 [0.33 – 0.97]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">89.9</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.6% [0.3%, 1.0%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">89.9</td>
 #> <td headers="Tau²" class="gt_row gt_right">0.5987</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Vandiviere et al</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.8 [0.36 – 1.76]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.8% [0.4%, 1.8%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.5132</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting TPT Madras</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.77 [0.34 – 1.72]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.2</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.8% [0.3%, 1.7%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.2</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.5836</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Coetzee &amp; Berjak</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.79 [0.35 – 1.76]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.8% [0.4%, 1.8%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.5441</td></tr>
-#>     <tr><td headers="Study" class="gt_row gt_left">Omitting Rosenthal et al.1</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.73 [0.32 – 1.63]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#>     <tr><td headers="Study" class="gt_row gt_left">Omitting Rosenthal et al (2)</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.7% [0.3%, 1.6%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.5773</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Comstock et al</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.8 [0.36 – 1.76]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.2</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.8% [0.4%, 1.8%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.2</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.5373</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Omitting Comstock &amp; Webster</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.83 [0.38 – 1.78]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.8% [0.4%, 1.8%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.4339</td></tr>
-#>     <tr><td headers="Study" class="gt_row gt_left">Omitting Comstock et al.1</td>
-#> <td headers="Estimate [95% CI]" class="gt_row gt_left">0.85 [0.4 – 1.8]</td>
-#> <td headers="I² (% variability)" class="gt_row gt_right">99.3</td>
+#>     <tr><td headers="Study" class="gt_row gt_left">Omitting Comstock et al (2)</td>
+#> <td headers="Estimate-[95%-CI]" class="gt_row gt_left">0.9% [0.4%, 1.8%]</td>
+#> <td headers="I²-(%-variability)" class="gt_row gt_right">99.3</td>
 #> <td headers="Tau²" class="gt_row gt_right">1.3434</td></tr>
 #>   </tbody>
 #>   <tfoot>
 #>     <tr class="gt_footnotes">
-#>       <td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span> I² = proportion of total observed variability attributable to between-study heterogeneity. Not a significance test; magnitude depends on study precision and number of studies.</td>
+#>       <td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span> I² = percentage of total variability in the observed effects due to between-study heterogeneity (Higgins &amp; Thompson 2002); the amount of heterogeneity is Tau² and the prediction interval.</td>
 #>     </tr>
 #>   </tfoot>
 #> </table>

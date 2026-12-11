@@ -24,12 +24,12 @@ table_umbrella(
 - classification:
 
   Optional output from
-  [`classify_umbrella()`](https://drrubesh.github.io/metapropul/reference/classify_umbrella.md).
+  [`classify_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/classify_umbrella.md).
 
 - grade:
 
   Optional output from
-  [`grade_umbrella()`](https://drrubesh.github.io/metapropul/reference/grade_umbrella.md).
+  [`grade_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/grade_umbrella.md).
 
 - title:
 

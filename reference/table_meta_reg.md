@@ -12,7 +12,8 @@ table_meta_reg(
   backtransform = TRUE,
   title = NULL,
   save_as = c("viewer", "docx", "pdf"),
-  filename = NULL
+  filename = NULL,
+  include_tests = TRUE
 )
 ```
 
@@ -37,6 +38,12 @@ table_meta_reg(
 - filename:
 
   Optional output path when saving.
+
+- include_tests:
+
+  Logical; append omnibus and term-level joint moderator tests as a
+  source note. This is useful for categorical moderators and
+  interactions represented by more than one coefficient.
 
 ## Value
 

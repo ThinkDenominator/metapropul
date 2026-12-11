@@ -1,4 +1,4 @@
-# Case study: Tuberculosis proportions and meta-regression
+# Proportions and meta-regression
 
 This case study estimates tuberculosis event proportions in BCG study
 arms and then investigates latitude as a moderator. It demonstrates
@@ -16,9 +16,9 @@ data("dat_bcg", package = "metapropul")
 ``` r
 
 prop_logit <- meta_prop(
-  dat_bcg, event = "tpos", n = "npos",
-  studylab = "author", subgroup = "alloc",
-  sm = "PLOGIT", model = "random", ci_method = "HK"
+  dat_bcg, tpos, npos,
+  studylab = author, subgroup = alloc,
+  ci_method = "HK"
 )
 summary(prop_logit)
 #> 
@@ -34,9 +34,12 @@ summary(prop_logit)
 #> 
 #> Subgroup results
 #> ----------------
-#> random: 0.76 (95% CI: 0.34, 1.69), Tau² = 0.6068, I² = 82.1%
-#> alternate: 2.87 (95% CI: 0.00, 100.00), Tau² = 4.4961, I² = 99.6%
-#> systematic: 0.33 (95% CI: 0.09, 1.22), Tau² = 0.6090, I² = 91.9%
+#> random (k = 7): 0.8% (95% CI: 0.3%, 1.7%), Tau² = 0.6068, I² = 82.1%, 95% PI: 0.1% to 5.7%
+#> alternate (k = 2): 2.9% (95% CI: 0.0%, 100.0%), Tau² = 4.4961, I² = 99.6%
+#> systematic (k = 4): 0.3% (95% CI: 0.1%, 1.2%), Tau² = 0.6090, I² = 91.9%, 95% PI: 0.0% to 5.3%
+#>   Caution: Knapp-Hartung inference in subgroup(s) with fewer than 3 studies
+#>   can be extremely imprecise; interpret those confidence intervals and
+#>   heterogeneity estimates cautiously.
 #> 
 #> Test for subgroup differences (random): Q = 3.63, df = 2, p = 0.163
 #> 
@@ -46,48 +49,36 @@ summary(prop_logit)
 #>   percentages.
 #>   - p-value omitted for pooled proportions; focus on the confidence interval
 #>   and prediction interval.
-#>   - I² quantifies the proportion of total observed variability attributable
-#>   to between-study heterogeneity rather than sampling error.
-#>   - However, I² increases with study precision and may approach 100% even
-#>   when Tau² remains unchanged.
-#>   - Therefore, I² should not be used alone to judge heterogeneity or decide
-#>   whether studies should be pooled.
-#>   - Tau² represents the variance of true effects across studies and is
-#>   generally more informative than I² for judging the magnitude of
-#>   heterogeneity.
-#>   - High I² observed. Interpret cautiously because I² may be inflated in
-#>   large or highly precise studies.
-#>   - The prediction interval shows the range of effects expected in a new
-#>   study and helps assess clinical relevance.
 #>   - Confidence interval method for random-effects model: HK.
-#>   - The subgroup-difference test assesses whether pooled effects differ
-#>   between subgroup levels; a non-significant result does not prove the
-#>   subgroups are equivalent.
-#>   - Subgroup-specific prediction intervals are not shown in this summary.
-#>   - Decisions to pool studies should be based on clinical relevance, not
-#>   solely on statistical heterogeneity.
+#>   - Subgroup prediction intervals are shown for subgroups with at least three
+#>   studies; they are not reported for subgroups with fewer.
+#>   - ALERT: duplicate study labels made unique by adding (2), (3), ...:
+#>   Rosenthal et al, Comstock et al.
 #> 
 #> For study-level results: object$table
 prop_logit$meta.subgroup.summary
-#> # A tibble: 3 × 6
-#>   Subgroup   Estimate        lower  upper  Tau2    I2
-#>   <chr>         <dbl>        <dbl>  <dbl> <dbl> <dbl>
-#> 1 random        0.756 0.337          1.69 0.607  82.1
-#> 2 alternate     2.87  0.0000000151 100.0  4.50   99.6
-#> 3 systematic    0.335 0.0910         1.22 0.609  91.9
+#> # A tibble: 3 × 16
+#>   Subgroup       k Estimate     lower  upper pred.lower pred.upper     z p.value
+#>   <chr>      <int>    <dbl>     <dbl>  <dbl>      <dbl>      <dbl> <dbl>   <dbl>
+#> 1 random         7    0.756   3.37e-1   1.69     0.0968       5.65    NA      NA
+#> 2 alternate      2    2.87    1.51e-8 100.0     NA           NA       NA      NA
+#> 3 systematic     4    0.335   9.10e-2   1.22     0.0203       5.27    NA      NA
+#> # ℹ 7 more variables: Tau2 <dbl>, Tau2.lower <dbl>, Tau2.upper <dbl>, Q <dbl>,
+#> #   Q.df <int>, Q.p.value <dbl>, I2 <dbl>
 ```
 
 The Freeman–Tukey option is retained for compatibility, but its
 back-transformation can be difficult to interpret and can behave poorly
 when study sizes differ. It is shown below only as a sensitivity
 analysis; logit or GLMM approaches are generally preferable for the
-primary analysis.
+primary analysis. metapropul uses `meta`’s sample-size-dependent inverse
+for study, subgroup, and pooled PFT results.
 
 ``` r
 
 prop_pft <- meta_prop(
-  dat_bcg, "tpos", "npos", studylab = "author",
-  subgroup = "alloc", sm = "PFT", model = "fixed"
+  dat_bcg, tpos, npos, studylab = author,
+  subgroup = alloc, sm = "PFT", model = "fixed"
 )
 summary(prop_pft)
 #> 
@@ -95,16 +86,19 @@ summary(prop_pft)
 #> ----------------------
 #> Number of studies: 13
 #> 
-#> Pooled proportion = 0.1% (95% CI: 0.1%, 0.1%)
+#> Pooled proportion = 0.4% (95% CI: 0.4%, 0.5%)
 #> Q = 603.89 (df = 12), p < 0.001
 #> I² = 98.0%
 #> Tau² = 0.0069
 #> 
 #> Subgroup results
 #> ----------------
-#> random: 0.14 (95% CI: 0.13, 0.15), Tau² = 0.0010, I² = 75.9%
-#> alternate: 0.52 (95% CI: 0.43, 0.61), Tau² = 0.0358, I² = 99.7%
-#> systematic: 0.08 (95% CI: 0.07, 0.09), Tau² = 0.0006, I² = 91.6%
+#> random (k = 7): 0.4% (95% CI: 0.4%, 0.5%), Tau² = 0.0010, I² = 75.9%
+#> alternate (k = 2): 2.0% (95% CI: 1.7%, 2.4%), Tau² = 0.0358, I² = 99.7%
+#> systematic (k = 4): 0.3% (95% CI: 0.3%, 0.3%), Tau² = 0.0006, I² = 91.6%
+#>   Caution: Knapp-Hartung inference in subgroup(s) with fewer than 3 studies
+#>   can be extremely imprecise; interpret those confidence intervals and
+#>   heterogeneity estimates cautiously.
 #> 
 #> Test for subgroup differences (common): Q = 203.96, df = 2, p < 0.001
 #> 
@@ -115,25 +109,11 @@ summary(prop_pft)
 #>   - PFT may be useful when proportions are close to 0 or 1.
 #>   - p-value omitted for pooled proportions; focus on the confidence interval
 #>   and prediction interval.
-#>   - I² quantifies the proportion of total observed variability attributable
-#>   to between-study heterogeneity rather than sampling error.
-#>   - However, I² increases with study precision and may approach 100% even
-#>   when Tau² remains unchanged.
-#>   - Therefore, I² should not be used alone to judge heterogeneity or decide
-#>   whether studies should be pooled.
-#>   - Tau² represents the variance of true effects across studies and is
-#>   generally more informative than I² for judging the magnitude of
-#>   heterogeneity.
-#>   - High I² observed. Interpret cautiously because I² may be inflated in
-#>   large or highly precise studies.
 #>   - Common-effect model used; Tau² is reported descriptively but not used for
 #>   weighting.
-#>   - The subgroup-difference test assesses whether pooled effects differ
-#>   between subgroup levels; a non-significant result does not prove the
-#>   subgroups are equivalent.
 #>   - Subgroup-specific prediction intervals are not shown in this summary.
-#>   - Decisions to pool studies should be based on clinical relevance, not
-#>   solely on statistical heterogeneity.
+#>   - ALERT: duplicate study labels made unique by adding (2), (3), ...:
+#>   Rosenthal et al, Comstock et al.
 #> 
 #> For study-level results: object$table
 ```
@@ -143,24 +123,24 @@ summary(prop_pft)
 render_gt(table_meta(prop_logit, title = "Tuberculosis events in BCG study arms"))
 ```
 
-| Tuberculosis events in BCG study arms |  |  |  |  |
-|:---|---:|---:|---:|:---|
-| Study | Events | Total | Weight (%) | Proportion \[95% CI\] |
-| Aronson | 4 | 123 | 6.9 | 3.3% \[0.9 – 8.1\] |
-| Ferguson & Simes | 6 | 306 | 7.3 | 2% \[0.7 – 4.2\] |
-| Rosenthal et al | 3 | 231 | 6.6 | 1.3% \[0.3 – 3.7\] |
-| Hart & Sutherland | 62 | 13598 | 8.1 | 0.5% \[0.3 – 0.6\] |
-| Frimodt-Moller et al | 33 | 5069 | 8.0 | 0.7% \[0.4 – 0.9\] |
-| Stein & Aronson | 180 | 1541 | 8.1 | 11.7% \[10.1 – 13.4\] |
-| Vandiviere et al | 8 | 2545 | 7.5 | 0.3% \[0.1 – 0.6\] |
-| TPT Madras | 505 | 88391 | 8.2 | 0.6% \[0.5 – 0.6\] |
-| Coetzee & Berjak | 29 | 7499 | 8.0 | 0.4% \[0.3 – 0.6\] |
-| Rosenthal et al.1 | 17 | 1716 | 7.9 | 1% \[0.6 – 1.6\] |
-| Comstock et al | 186 | 50634 | 8.2 | 0.4% \[0.3 – 0.4\] |
-| Comstock & Webster | 5 | 2498 | 7.2 | 0.2% \[0.1 – 0.5\] |
-| Comstock et al.1 | 27 | 16913 | 8.0 | 0.2% \[0.1 – 0.2\] |
-| Pooled | NA | NA | NA | 0.7% \[0.4 – 1.6\] (I² = 99.2%)¹ |
-| ¹ I² = proportion of total observed variability attributable to between-study heterogeneity. Not a significance test; magnitude depends on study precision and number of studies. |  |  |  |  |
+| Tuberculosis events in BCG study arms |  |  |  |  |  |
+|:---|:---|---:|---:|---:|:---|
+| Study | Subgroup | Events | Total | Weight (%) | Proportion \[95% CI\] |
+| Aronson | random | 4 | 123 | 6.9 | 3.3% \[0.9%, 8.1%\] |
+| Ferguson & Simes | random | 6 | 306 | 7.3 | 2.0% \[0.7%, 4.2%\] |
+| Rosenthal et al | random | 3 | 231 | 6.6 | 1.3% \[0.3%, 3.7%\] |
+| Hart & Sutherland | random | 62 | 13598 | 8.1 | 0.5% \[0.3%, 0.6%\] |
+| Frimodt-Moller et al | alternate | 33 | 5069 | 8.0 | 0.7% \[0.4%, 0.9%\] |
+| Stein & Aronson | alternate | 180 | 1541 | 8.1 | 11.7% \[10.1%, 13.4%\] |
+| Vandiviere et al | random | 8 | 2545 | 7.5 | 0.3% \[0.1%, 0.6%\] |
+| TPT Madras | random | 505 | 88391 | 8.2 | 0.6% \[0.5%, 0.6%\] |
+| Coetzee & Berjak | random | 29 | 7499 | 8.0 | 0.4% \[0.3%, 0.6%\] |
+| Rosenthal et al (2) | systematic | 17 | 1716 | 7.9 | 1.0% \[0.6%, 1.6%\] |
+| Comstock et al | systematic | 186 | 50634 | 8.2 | 0.4% \[0.3%, 0.4%\] |
+| Comstock & Webster | systematic | 5 | 2498 | 7.2 | 0.2% \[0.1%, 0.5%\] |
+| Comstock et al (2) | systematic | 27 | 16913 | 8.0 | 0.2% \[0.1%, 0.2%\] |
+| Pooled |  | 1065 | 191064 | 100.0 | 0.7% \[0.4%, 1.6%\] (I² = 99.2%)¹ |
+| ¹ I² = percentage of total variability in the observed effects due to between-study heterogeneity (Higgins & Thompson 2002); the amount of heterogeneity is Tau² and the prediction interval. |  |  |  |  |  |
 
 ``` r
 
@@ -185,21 +165,21 @@ summary(reg_latitude)
 #> 
 #> Meta-regression Summary
 #> ------------------------
-#> # A tibble: 1 × 8
-#>   tau2_null  tau2 R2_analog   QE_pval    QM QM_pval k_included k_excluded
-#>       <dbl> <dbl>     <dbl>     <dbl> <dbl>   <dbl>      <int>      <int>
-#> 1      1.45  1.24      14.3 1.17e-203  3.15   0.104         13          0
+#> Number of studies: 13
+#> Test of moderators: QM(df = 1) = 3.15, p = 0.104
+#> Residual heterogeneity: QE(df = 11) = 982.41, p < 0.001
+#> Tau² without moderators = 1.4477; residual Tau² = 1.2404; R² analog = 14.3%
 #> 
 #> Coefficients (model scale):
 #> ---------------------------
-#>      Term    Estimate     CI.Lower    CI.Upper      p.value
-#> 1 intrcpt -4.87544515 -5.568517266 -4.18237303 8.160545e-09
-#> 2   ablat  0.03993842 -0.009586665  0.08946351 1.035493e-01
+#>  Term    Estimate CI.Lower CI.Upper p.value
+#>  intrcpt -4.875   -5.569   -4.182   < 0.001
+#>  ablat   0.040    -0.010   0.089    0.104  
 #> 
 #> Moderator effects on odds-ratio scale:
 #> --------------------------------
-#>    Term Estimate  CI.Lower CI.Upper
-#> 1 ablat 1.040747 0.9904591 1.093587
+#>  Term  Estimate CI.Lower CI.Upper
+#>  ablat 1.041    0.990    1.094   
 #> 
 #> Notes
 #> -----
@@ -211,8 +191,7 @@ summary(reg_latitude)
 #>   - In models with interactions or uncentered continuous moderators, some
 #>   coefficient-based back-transformations may be difficult to interpret
 #>   because they depend on reference values of other moderators.
-#>   - R² analog = 14.3198620690409%: modest proportion of between-study
-#>   variance explained.
+#>   - R² analog: the moderators explain 14.3% of the between-study variance.
 #>   - QE tests residual heterogeneity after accounting for moderators.
 #>   - QM tests whether moderators jointly explain heterogeneity.
 #>   - Use object$meta to access the full rma() model.
@@ -224,10 +203,11 @@ render_gt(table_meta_reg(reg_latitude))
 ```
 
 | Term | Estimate \[95% CI\] | p-value | Back-transformed \[95% CI\] |
-|:---|:---|---:|:---|
-| intrcpt | -4.875 \[-5.569, -4.182\] | 0.000 |  |
+|:---|:---|:---|:---|
+| Intercept | -4.875 \[-5.569, -4.182\] | \< 0.001 |  |
 | ablat | 0.040 \[-0.010, 0.089\] | 0.104 | 1.041 \[0.990, 1.094\] |
-| k = 13; inference = knha; residual tau-squared = 1.2404; R-squared analog = 14.3198620690409% |  |  |  |
+| k = 13; knha inference; residual Tau² = 1.2404; R² analogue = 14.3%. |  |  |  |
+| Overall moderators: QM(1) = 3.15, p = 0.104; ablat: QM(1) = 3.15, p = 0.104 |  |  |  |
 
 ## Predicted proportions
 
@@ -255,7 +235,7 @@ plot_meta_reg(reg_latitude, type = "bubble", moderator = "ablat")
 
 ![](case-proportion-regression_files/figure-html/bubble-1.png)
 
-[`bubble_plot()`](https://drrubesh.github.io/metapropul/reference/bubble_plot.md)
+[`bubble_plot()`](https://thinkdenominator.github.io/metapropul/reference/bubble_plot.md)
 is retained as a convenient wrapper around the same plotting system.
 
 ``` r
@@ -328,29 +308,29 @@ summary(reg_interaction)
 #> 
 #> Meta-regression Summary
 #> ------------------------
-#> # A tibble: 1 × 8
-#>   tau2_null  tau2 R2_analog  QE_pval    QM QM_pval k_included k_excluded
-#>       <dbl> <dbl>     <dbl>    <dbl> <dbl>   <dbl>      <int>      <int>
-#> 1      1.45 0.638      55.9 1.28e-12  18.7 0.00220         13          0
+#> Number of studies: 13
+#> Test of moderators: QM(df = 5) = 18.69, p = 0.002
+#> Residual heterogeneity: QE(df = 7) = 70.31, p < 0.001
+#> Tau² without moderators = 1.4477; residual Tau² = 0.6383; R² analog = 55.9%
 #> 
 #> Coefficients (model scale):
 #> ---------------------------
-#>                    Term    Estimate   CI.Lower   CI.Upper      p.value
-#> 1               intrcpt -4.92037968 -5.5678251 -4.2729343 3.546278e-50
-#> 2                 ablat  0.41908438 -0.1759632  1.0141319 1.674704e-01
-#> 3        allocalternate  1.87586448  0.5361393  3.2155896 6.063745e-03
-#> 4       allocsystematic -0.71527919 -1.7845859  0.3540275 1.898387e-01
-#> 5  ablat:allocalternate  0.98088882 -0.2229612  2.1847389 1.102734e-01
-#> 6 ablat:allocsystematic -0.03415198 -1.5000035  1.4316996 9.635781e-01
+#>  Term                  Estimate CI.Lower CI.Upper p.value
+#>  intrcpt               -4.920   -5.568   -4.273   < 0.001
+#>  ablat                 0.419    -0.176   1.014    0.167  
+#>  allocalternate        1.876    0.536    3.216    0.006  
+#>  allocsystematic       -0.715   -1.785   0.354    0.190  
+#>  ablat:allocalternate  0.981    -0.223   2.185    0.110  
+#>  ablat:allocsystematic -0.034   -1.500   1.432    0.964  
 #> 
 #> Moderator effects on odds-ratio scale:
 #> --------------------------------
-#>                    Term  Estimate  CI.Lower  CI.Upper
-#> 1                 ablat 1.5205687 0.8386489  2.756969
-#> 2        allocalternate 6.5264587 1.7093947 24.917980
-#> 3       allocsystematic 0.4890556 0.1678666  1.424794
-#> 4  ablat:allocalternate 2.6668255 0.8001459  8.888327
-#> 5 ablat:allocsystematic 0.9664246 0.2231294  4.185807
+#>  Term                  Estimate CI.Lower CI.Upper
+#>  ablat                 1.521    0.839    2.757   
+#>  allocalternate        6.526    1.709    24.918  
+#>  allocsystematic       0.489    0.168    1.425   
+#>  ablat:allocalternate  2.667    0.800    8.888   
+#>  ablat:allocsystematic 0.966    0.223    4.186   
 #> 
 #> Notes
 #> -----
@@ -362,11 +342,18 @@ summary(reg_interaction)
 #>   - In models with interactions or uncentered continuous moderators, some
 #>   coefficient-based back-transformations may be difficult to interpret
 #>   because they depend on reference values of other moderators.
-#>   - R² analog = 55.9091720143983%: substantial proportion of between-study
-#>   variance explained.
+#>   - R² analog: the moderators explain 55.9% of the between-study variance.
 #>   - QE tests residual heterogeneity after accounting for moderators.
 #>   - QM tests whether moderators jointly explain heterogeneity.
 #>   - Use object$meta to access the full rma() model.
+reg_interaction$moderator_tests
+#> # A tibble: 4 × 5
+#>   Term                  QM    df p.value coefficients                           
+#>   <chr>              <dbl> <int>   <dbl> <chr>                                  
+#> 1 Overall moderators 18.7      5 0.00220 ablat, allocalternate, allocsystematic…
+#> 2 ablat               1.91     1 0.167   ablat                                  
+#> 3 alloc              12.4      2 0.00201 allocalternate, allocsystematic        
+#> 4 ablat:alloc         2.69     2 0.261   ablat:allocalternate, ablat:allocsyste…
 diagnose_meta_reg(reg_interaction)$collinearity
 #> # A tibble: 5 × 3
 #>   Term                    VIF flagged

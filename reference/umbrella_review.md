@@ -77,5 +77,15 @@ and metadata. No new pooled estimate is calculated.
 
 Use one row per reported meta-analysis result. Outcome, review, effect,
 lower-limit, and upper-limit columns are required. Effect limits must be
-ordered and ratio-scale values must be positive. All other mapped review
-characteristics are optional.
+ordered, have non-zero width, and ratio-scale values must be positive.
+Study and participant counts must be whole numbers; study counts must be
+positive. Reported prediction intervals require both limits. All other
+mapped review characteristics are optional.
+
+## Column names
+
+Every argument that names a column of the data may be given unquoted or
+as a string: `studylab = author` and `studylab = "author"` are the same.
+A variable that holds a column name (`col <- "author"; studylab = col`)
+also works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.

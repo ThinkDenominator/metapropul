@@ -1,45 +1,132 @@
 # Changelog
 
-## metapropul 0.1.0
+## metapropul 1.0.0
 
-- Initial CRAN submission.
-- Added unified fixed- and random-effects models for ratios, continuous
-  outcomes, proportions, generic inverse-variance effects, correlations,
-  and incidence rates.
-- Added subgroup tests, meta-regression prediction and diagnostics,
-  influence analyses, publication-bias assessments, and automatically
-  sized figures.
-- Added non-pooling umbrella-review reporting, evidence classification,
-  reviewer-supplied GRADE assessments, and primary-study overlap
-  diagnostics.
-- Added publication-ready tables, case-study vignettes, manual
-  validation scripts, and direct numerical comparisons with ‘meta’ and
-  ‘metafor’.
-- Added an optional Shiny graphical interface, launched with
-  [`metapropul_app()`](https://drrubesh.github.io/metapropul/reference/metapropul_app.md),
-  for data import, model configuration, diagnostics, reproducible code,
-  and result export.
-- Added CSV and Excel imports, a single horizontally scrollable
-  workflow, a floating close control, multi-format figure export, and
-  Word-table export.
-- Added contextual downloads to every analytical figure and result table
-  in the graphical interface. Publication-bias plots can now be viewed
-  and exported individually or as a manuscript-ready four-method 2-by-2
-  panel.
-- Added
-  [`forest_rob()`](https://drrubesh.github.io/metapropul/reference/forest_rob.md)
-  and a matching GUI view to align forest-plot estimates with
-  study-level, colour-coded risk-of-bias traffic lights in one figure.
-- Added explicit CSV/Excel schemas, downloadable GUI templates, and a
-  pkgdown data-preparation guide.
-  [`meta_ratio()`](https://drrubesh.github.io/metapropul/reference/meta_ratio.md)
-  now directly accepts log OR, log RR, or log HR estimates with their
-  standard errors.
-- Fixed the GUI so subgroup analysis always defaults to `None`,
-  including for bundled datasets that contain a candidate subgroup
-  column. Manual cases now test no-subgroup and explicitly requested
-  subgroup paths separately.
-- Added downloadable, worked CSV templates and inline schema guidance
-  for meta-regression predictions, ROB assessments, umbrella-review
-  results, review–study overlap/CCA, and within-review primary-study
-  diagnostics.
+First CRAN release. Licensed under GPL-3.
+
+### Models
+
+- [`meta_ratio()`](https://thinkdenominator.github.io/metapropul/reference/meta_ratio.md)
+  (OR, RR, HR from counts or pre-computed estimates),
+  [`meta_mean()`](https://thinkdenominator.github.io/metapropul/reference/meta_mean.md)
+  (MD, SMD from means and SDs, or from an estimate with a CI or SE),
+  [`meta_prop()`](https://thinkdenominator.github.io/metapropul/reference/meta_prop.md)
+  (logit, Freeman-Tukey and GLMM pooling of proportions),
+  [`meta_rate()`](https://thinkdenominator.github.io/metapropul/reference/meta_rate.md)
+  (incidence rates with person-time),
+  [`meta_cor()`](https://thinkdenominator.github.io/metapropul/reference/meta_cor.md)
+  (correlations, Fisher z) and
+  [`meta_generic()`](https://thinkdenominator.github.io/metapropul/reference/meta_generic.md)
+  (any estimate with its uncertainty). Column names are given unquoted:
+  `meta_prop(dat_bcg, tpos, npos, studylab = author)`.
+- Fixed- and random-effects models, REML/DL/PM/SJ tau-squared
+  estimators, Knapp-Hartung intervals (with `hk_adhoc` variance
+  corrections), prediction intervals, subgroup analysis with separate or
+  common tau-squared, explicit continuity-correction and missing-data
+  controls, and auditable handling of zero cells, duplicate labels and
+  excluded rows.
+- [`meta_reg()`](https://thinkdenominator.github.io/metapropul/reference/meta_reg.md)
+  meta-regression on a fitted model: continuous and categorical
+  moderators, interactions, centring and scaling, reference levels,
+  Knapp-Hartung inference, joint moderator tests,
+  [`predict_meta_reg()`](https://thinkdenominator.github.io/metapropul/reference/predict_meta_reg.md),
+  [`diagnose_meta_reg()`](https://thinkdenominator.github.io/metapropul/reference/diagnose_meta_reg.md)
+  and
+  [`plot_meta_reg()`](https://thinkdenominator.github.io/metapropul/reference/plot_meta_reg.md)
+  (bubble, residual, fitted, influence).
+- [`summary()`](https://rdrr.io/r/base/summary.html) methods print the
+  result with the method used and the caveats that apply;
+  `options(metapropul.quiet = TRUE)` silences informational messages.
+
+### Figures
+
+- [`forest_meta()`](https://thinkdenominator.github.io/metapropul/reference/forest_meta.md)
+  draws the forest plot of any model, with subgroups, prediction
+  intervals and a flat vocabulary for every visible element:
+  `forest_meta(fit, study = "Trial", weight = FALSE, digits = 2, colour = "grey40", sort = "effect", footer = "...")`;
+  `forest_labels(fit)` lists the headers a model has.
+  [`forest_influence()`](https://thinkdenominator.github.io/metapropul/reference/forest_influence.md)
+  and
+  [`forest_cumulative()`](https://thinkdenominator.github.io/metapropul/reference/forest_cumulative.md)
+  use the same vocabulary.
+- `forest_meta(fit, rob = judgements)` places risk-of-bias judgements
+  beside the plot, names the tool in the heading (“RoB 2”, “ROBINS-I”,
+  “JBI (prevalence)”, …) and explains the columns and symbols in a key
+  under the plot.
+- [`plot_rob()`](https://thinkdenominator.github.io/metapropul/reference/plot_rob.md)
+  and
+  [`plot_rob_summary()`](https://thinkdenominator.github.io/metapropul/reference/plot_rob_summary.md)
+  (traffic-light and summary figures) for RoB 2, ROBINS-I, QUADAS-2,
+  Newcastle-Ottawa, JBI, CASP, AMSTAR 2, ROBIS and custom tools;
+  [`appraisal_template()`](https://thinkdenominator.github.io/metapropul/reference/appraisal_template.md)
+  writes the table to fill in, one row per fitted study;
+  [`validate_rob()`](https://thinkdenominator.github.io/metapropul/reference/validate_rob.md),
+  [`validate_appraisal()`](https://thinkdenominator.github.io/metapropul/reference/validate_appraisal.md)
+  and
+  [`summarise_appraisal()`](https://thinkdenominator.github.io/metapropul/reference/summarise_appraisal.md)
+  check and summarise the judgements. Checklist wording is not bundled;
+  [`list_appraisal_tools()`](https://thinkdenominator.github.io/metapropul/reference/list_appraisal_tools.md)
+  links the official instruments.
+- [`publication_bias()`](https://thinkdenominator.github.io/metapropul/reference/publication_bias.md)
+  (Egger, Begg, trim-and-fill and limit meta-analysis with original and
+  contour-enhanced funnel plots, withheld with an explanation when k \<
+  10),
+  [`doi_plot()`](https://thinkdenominator.github.io/metapropul/reference/doi_plot.md)
+  (LFK index),
+  [`plot_baujat()`](https://thinkdenominator.github.io/metapropul/reference/plot_baujat.md)
+  and
+  [`plot_heterogeneity()`](https://thinkdenominator.github.io/metapropul/reference/plot_heterogeneity.md).
+- Forest plots no longer show meta 9’s methods details block by default;
+  use `details = TRUE` (in
+  [`forest_meta()`](https://thinkdenominator.github.io/metapropul/reference/forest_meta.md),
+  [`forest_influence()`](https://thinkdenominator.github.io/metapropul/reference/forest_influence.md)
+  and
+  [`forest_cumulative()`](https://thinkdenominator.github.io/metapropul/reference/forest_cumulative.md),
+  and with `rob =`) to draw it.
+- Every figure can be viewed or saved as PDF, PNG or TIFF with automatic
+  sizing (`save_as`, `filename`, `width`, `height`).
+
+### Tables
+
+- Publication-ready `gt` tables with a common house style, saved as Word
+  or PDF:
+  [`table_meta()`](https://thinkdenominator.github.io/metapropul/reference/table_meta.md),
+  [`table_subgroups()`](https://thinkdenominator.github.io/metapropul/reference/table_subgroups.md),
+  [`table_influence()`](https://thinkdenominator.github.io/metapropul/reference/table_influence.md),
+  [`table_cumulative_meta()`](https://thinkdenominator.github.io/metapropul/reference/table_cumulative_meta.md),
+  [`table_meta_reg()`](https://thinkdenominator.github.io/metapropul/reference/table_meta_reg.md)
+  and
+  [`table_publication_bias()`](https://thinkdenominator.github.io/metapropul/reference/table_publication_bias.md).
+
+### Umbrella reviews
+
+- [`umbrella_review()`](https://thinkdenominator.github.io/metapropul/reference/umbrella_review.md)
+  reports the included reviews without re-pooling them;
+  [`classify_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/classify_umbrella.md)
+  and
+  [`grade_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/grade_umbrella.md)
+  apply evidence-classification and GRADE-style criteria;
+  [`study_overlap()`](https://thinkdenominator.github.io/metapropul/reference/study_overlap.md),
+  [`umbrella_overlap()`](https://thinkdenominator.github.io/metapropul/reference/umbrella_overlap.md),
+  [`plot_study_overlap()`](https://thinkdenominator.github.io/metapropul/reference/plot_study_overlap.md)
+  and
+  [`sensitivity_umbrella_overlap()`](https://thinkdenominator.github.io/metapropul/reference/sensitivity_umbrella_overlap.md)
+  quantify the overlap of primary studies;
+  [`assess_review_quality()`](https://thinkdenominator.github.io/metapropul/reference/assess_review_quality.md)
+  and
+  [`diagnose_umbrella_primary()`](https://thinkdenominator.github.io/metapropul/reference/diagnose_umbrella_primary.md)
+  audit the inputs;
+  [`table_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/table_umbrella.md)
+  and
+  [`plot_umbrella()`](https://thinkdenominator.github.io/metapropul/reference/plot_umbrella.md)
+  present the result. Example data: `umbrella_reviews`,
+  `umbrella_primary`, `umbrella_overlap`.
+
+### Documentation
+
+- Vignettes: an introduction, input data formats, worked case studies
+  for ratio, continuous and proportion outcomes, additional models, and
+  umbrella reviews. Teaching data: `dat_bcg`, `dat_normand1999`,
+  `Fleiss1993bin`, `Olkin95`, `Pagliaro1992`, `amlodipine`, `caffeine`,
+  `cisapride`, `lungcancer`. `inst/llms.txt` summarises the API for
+  language-model assistants.

@@ -12,8 +12,10 @@ plot_heterogeneity(
   title = NULL,
   save_as = c("viewer", "pdf", "png", "tiff"),
   filename = NULL,
-  width = 10,
+  width = NULL,
   height = NULL,
+  x_angle = 90,
+  orientation = c("portrait", "landscape"),
   ...
 )
 ```
@@ -22,7 +24,7 @@ plot_heterogeneity(
 
 - object:
 
-  A `meta_prop`, `meta_ratio`, or `meta_mean` object.
+  A fitted metapropul meta-analysis object.
 
 - stat:
 
@@ -43,8 +45,16 @@ plot_heterogeneity(
 
 - width, height:
 
-  Export dimensions in inches. Default width is 10; height is chosen
-  automatically if `NULL`.
+  Export dimensions in inches, chosen automatically when `NULL`.
+
+- x_angle:
+
+  Numeric angle in degrees for study labels on the x-axis.
+
+- orientation:
+
+  Either `"portrait"` or `"landscape"`; controls automatic export
+  dimensions without overriding explicit `width` or `height`.
 
 - ...:
 
@@ -74,7 +84,7 @@ result <- meta_prop(
   n = "npos",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 plot_heterogeneity(result)
 
 #> Heterogeneity plot displayed in Viewer. Use save_as = 'pdf', 'png', or 'tiff' to export.

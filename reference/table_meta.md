@@ -2,7 +2,9 @@
 
 Produces a publication-ready table from a supported metapropul
 meta-analysis object. Includes study-level estimates, a pooled row, and
-a footnote explaining I\\^2\\.
+a footnote explaining I\\^2\\. When the fitted analysis contains
+subgroups, each study's subgroup membership is included as a separate
+column.
 
 ## Usage
 
@@ -48,7 +50,7 @@ result <- meta_prop(
   data = dat_bcg, event = "tpos", n = "npos",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 table_meta(result)
 #> <div id="ulbfdpbcyv" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 #>   <style>#ulbfdpbcyv table {
@@ -167,8 +169,8 @@ table_meta(result)
 #>   border-right-width: 1px;
 #>   border-right-color: #D3D3D3;
 #>   vertical-align: bottom;
-#>   padding-top: 5px;
-#>   padding-bottom: 6px;
+#>   padding-top: 9px;
+#>   padding-bottom: 10px;
 #>   padding-left: 5px;
 #>   padding-right: 5px;
 #>   overflow-x: hidden;
@@ -199,8 +201,8 @@ table_meta(result)
 #>   border-bottom-width: 2px;
 #>   border-bottom-color: #D3D3D3;
 #>   vertical-align: bottom;
-#>   padding-top: 5px;
-#>   padding-bottom: 5px;
+#>   padding-top: 9px;
+#>   padding-bottom: 9px;
 #>   overflow-x: hidden;
 #>   display: inline-block;
 #>   width: 100%;
@@ -260,14 +262,14 @@ table_meta(result)
 #> }
 #> 
 #> #ulbfdpbcyv .gt_row {
-#>   padding-top: 8px;
-#>   padding-bottom: 8px;
+#>   padding-top: 7px;
+#>   padding-bottom: 7px;
 #>   padding-left: 5px;
 #>   padding-right: 5px;
 #>   margin: 10px;
 #>   border-top-style: solid;
 #>   border-top-width: 1px;
-#>   border-top-color: #D3D3D3;
+#>   border-top-color: #E5E7EB;
 #>   border-left-style: none;
 #>   border-left-width: 1px;
 #>   border-left-color: #D3D3D3;
@@ -502,88 +504,88 @@ table_meta(result)
 #>   <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
 #>   <thead>
 #>     <tr class="gt_col_headings">
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Study">Study</th>
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Events">Events</th>
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Total">Total</th>
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Weight-(%)">Weight (%)</th>
-#>       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Proportion-[95%-CI]">Proportion [95% CI]</th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="Study">Study</th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="Events">Events</th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="Total">Total</th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="Weight-(%)">Weight (%)</th>
+#>       <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" style="font-weight: bold;" scope="col" id="Proportion-[95%-CI]">Proportion [95% CI]</th>
 #>     </tr>
 #>   </thead>
 #>   <tbody class="gt_table_body">
 #>     <tr><td headers="Study" class="gt_row gt_left">Aronson</td>
 #> <td headers="Events" class="gt_row gt_right">4</td>
 #> <td headers="Total" class="gt_row gt_right">123</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">6.9</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">3.3% [0.9 – 8.1]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">6.9</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">3.3% [0.9%, 8.1%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Ferguson &amp; Simes</td>
 #> <td headers="Events" class="gt_row gt_right">6</td>
 #> <td headers="Total" class="gt_row gt_right">306</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">7.3</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">2% [0.7 – 4.2]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">7.3</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">2.0% [0.7%, 4.2%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Rosenthal et al</td>
 #> <td headers="Events" class="gt_row gt_right">3</td>
 #> <td headers="Total" class="gt_row gt_right">231</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">6.6</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">1.3% [0.3 – 3.7]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">6.6</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">1.3% [0.3%, 3.7%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Hart &amp; Sutherland</td>
 #> <td headers="Events" class="gt_row gt_right">62</td>
 #> <td headers="Total" class="gt_row gt_right">13598</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">8.1</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">0.5% [0.3 – 0.6]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">8.1</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">0.5% [0.3%, 0.6%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Frimodt-Moller et al</td>
 #> <td headers="Events" class="gt_row gt_right">33</td>
 #> <td headers="Total" class="gt_row gt_right">5069</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">8.0</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">0.7% [0.4 – 0.9]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">8.0</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">0.7% [0.4%, 0.9%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Stein &amp; Aronson</td>
 #> <td headers="Events" class="gt_row gt_right">180</td>
 #> <td headers="Total" class="gt_row gt_right">1541</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">8.1</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">11.7% [10.1 – 13.4]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">8.1</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">11.7% [10.1%, 13.4%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Vandiviere et al</td>
 #> <td headers="Events" class="gt_row gt_right">8</td>
 #> <td headers="Total" class="gt_row gt_right">2545</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">7.5</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">0.3% [0.1 – 0.6]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">7.5</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">0.3% [0.1%, 0.6%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">TPT Madras</td>
 #> <td headers="Events" class="gt_row gt_right">505</td>
 #> <td headers="Total" class="gt_row gt_right">88391</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">8.2</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">0.6% [0.5 – 0.6]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">8.2</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">0.6% [0.5%, 0.6%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Coetzee &amp; Berjak</td>
 #> <td headers="Events" class="gt_row gt_right">29</td>
 #> <td headers="Total" class="gt_row gt_right">7499</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">8.0</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">0.4% [0.3 – 0.6]</td></tr>
-#>     <tr><td headers="Study" class="gt_row gt_left">Rosenthal et al.1</td>
+#> <td headers="Weight-(%)" class="gt_row gt_right">8.0</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">0.4% [0.3%, 0.6%]</td></tr>
+#>     <tr><td headers="Study" class="gt_row gt_left">Rosenthal et al (2)</td>
 #> <td headers="Events" class="gt_row gt_right">17</td>
 #> <td headers="Total" class="gt_row gt_right">1716</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">7.9</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">1% [0.6 – 1.6]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">7.9</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">1.0% [0.6%, 1.6%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Comstock et al</td>
 #> <td headers="Events" class="gt_row gt_right">186</td>
 #> <td headers="Total" class="gt_row gt_right">50634</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">8.2</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">0.4% [0.3 – 0.4]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">8.2</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">0.4% [0.3%, 0.4%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left">Comstock &amp; Webster</td>
 #> <td headers="Events" class="gt_row gt_right">5</td>
 #> <td headers="Total" class="gt_row gt_right">2498</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">7.2</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">0.2% [0.1 – 0.5]</td></tr>
-#>     <tr><td headers="Study" class="gt_row gt_left">Comstock et al.1</td>
+#> <td headers="Weight-(%)" class="gt_row gt_right">7.2</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">0.2% [0.1%, 0.5%]</td></tr>
+#>     <tr><td headers="Study" class="gt_row gt_left">Comstock et al (2)</td>
 #> <td headers="Events" class="gt_row gt_right">27</td>
 #> <td headers="Total" class="gt_row gt_right">16913</td>
-#> <td headers="Weight (%)" class="gt_row gt_right">8.0</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left">0.2% [0.1 – 0.2]</td></tr>
+#> <td headers="Weight-(%)" class="gt_row gt_right">8.0</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left">0.2% [0.1%, 0.2%]</td></tr>
 #>     <tr><td headers="Study" class="gt_row gt_left" style="font-weight: bold;">Pooled</td>
-#> <td headers="Events" class="gt_row gt_right" style="font-weight: bold;">NA</td>
-#> <td headers="Total" class="gt_row gt_right" style="font-weight: bold;">NA</td>
-#> <td headers="Weight (%)" class="gt_row gt_right" style="font-weight: bold;">NA</td>
-#> <td headers="Proportion [95% CI]" class="gt_row gt_left" style="font-weight: bold;">0.7% [0.4 – 1.6]  (I² = 99.2%)<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></td></tr>
+#> <td headers="Events" class="gt_row gt_right" style="font-weight: bold;">1065</td>
+#> <td headers="Total" class="gt_row gt_right" style="font-weight: bold;">191064</td>
+#> <td headers="Weight-(%)" class="gt_row gt_right" style="font-weight: bold;">100.0</td>
+#> <td headers="Proportion-[95%-CI]" class="gt_row gt_left" style="font-weight: bold;">0.7% [0.4%, 1.6%]  (I² = 99.2%)<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span></td></tr>
 #>   </tbody>
 #>   <tfoot>
 #>     <tr class="gt_footnotes">
-#>       <td class="gt_footnote" colspan="5"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span> I² = proportion of total observed variability attributable to between-study heterogeneity. Not a significance test; magnitude depends on study precision and number of studies.</td>
+#>       <td class="gt_footnote" colspan="5"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;"><sup>1</sup></span> I² = percentage of total variability in the observed effects due to between-study heterogeneity (Higgins &amp; Thompson 2002); the amount of heterogeneity is Tau² and the prediction interval.</td>
 #>     </tr>
 #>   </tfoot>
 #> </table>

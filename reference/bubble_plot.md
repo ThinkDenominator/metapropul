@@ -28,7 +28,7 @@ bubble_plot(
 - meta_reg_object:
 
   A `meta_reg` object from
-  [`meta_reg()`](https://drrubesh.github.io/metapropul/reference/meta_reg.md).
+  [`meta_reg()`](https://thinkdenominator.github.io/metapropul/reference/meta_reg.md).
 
 - moderator:
 
@@ -87,7 +87,7 @@ result <- meta_prop(
   data = dat_bcg, event = "tpos", n = "npos",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 reg <- meta_reg(result,
   data = dat_bcg, moderators = ~ablat,
   studylab = "author"

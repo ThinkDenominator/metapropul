@@ -27,4 +27,5 @@ diagnose_meta_reg(object, vif_threshold = 5, cook_threshold = NULL)
 
 An object of class `"meta_reg_diagnostics"` containing study influence
 measures, coefficient-level collinearity measures, condition indices,
-and the raw metafor influence object.
+omnibus and term-level moderator tests, a compact flag summary, and the
+raw metafor influence object.

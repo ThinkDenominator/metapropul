@@ -34,7 +34,10 @@ study_overlap(data, review, study, outcome = NULL, included = NULL)
 ## Value
 
 An `umbrella_overlap` object with CCA summaries, pairwise measures, and
-a logical citation matrix.
+outcome-specific logical citation matrices in `matrices`. The
+convenience element `matrix` is populated only when there is one
+outcome; it is `NULL` for multi-outcome input to prevent accidental
+mixing of outcome-specific memberships.
 
 ## CSV and Excel columns
 
@@ -42,3 +45,11 @@ Use long format with one row per review–primary-study membership. Review
 and study identifiers are required. Outcome and an inclusion indicator
 are optional; inclusion values may only be `TRUE`/`FALSE`, `1`/`0`, or
 `NA`.
+
+## Column names
+
+Every argument that names a column of the data may be given unquoted or
+as a string: `studylab = author` and `studylab = "author"` are the same.
+A variable that holds a column name (`col <- "author"; studylab = col`)
+also works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.

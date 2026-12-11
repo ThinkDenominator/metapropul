@@ -20,12 +20,16 @@ meta_prop(
   sm = "PLOGIT",
   tau_method = "REML",
   ci_method = "HK",
+  hk_adhoc = c("none", "se", "ci", "iqwig6"),
   prediction_interval = TRUE,
   missing_action = c("exclude", "error"),
   duplicate_action = c("warn", "error", "make_unique"),
   singleton_action = c("warn", "retain", "omit", "error"),
+  subgroup_tau = c("separate", "common"),
   pool_method = c("inverse", "glmm"),
-  verbose = FALSE
+  verbose = FALSE,
+  incr = 0.5,
+  method_incr = c("only0", "if0all", "all", "user")
 )
 ```
 
@@ -53,6 +57,7 @@ meta_prop(
   variable. At least two levels are required. Levels with only one study
   are allowed with a warning because their within-subgroup heterogeneity
   is not estimable. The default `NULL` performs no subgroup analysis.
+  Numeric subgroup columns are treated as categorical with a warning.
 
 - model:
 
@@ -61,10 +66,9 @@ meta_prop(
 - sm:
 
   Summary measure: `"PLOGIT"` (logit, default) or `"PFT"` (Freeman-Tukey
-  double arcsine – preferred when proportions are near 0 or 1). Note
-  that `"PFT"` results are back-transformed using `meta`'s built-in
-  method; displayed values are always on the proportion percentage
-  scale.
+  double arcsine, retained for sensitivity analysis). PFT
+  back-transformation is sample-size dependent and may be misleading;
+  `"PLOGIT"` is preferred for the primary analysis.
 
 - tau_method:
 
@@ -72,8 +76,17 @@ meta_prop(
 
 - ci_method:
 
-  CI method for the pooled estimate. `"HK"` (default), `"classic"`, or
-  `"KR"`.
+  CI method for the pooled estimate.
+
+- hk_adhoc:
+
+  Ad hoc variance correction for the Knapp-Hartung interval
+  (`ci_method = "HK"`): `"none"` (default, the unadjusted method),
+  `"se"` (use the classic standard error whenever it is larger; the
+  IQWiG recommendation), `"ci"` (use the wider of the two intervals) or
+  `"iqwig6"`. The unadjusted interval can be narrower than the classic
+  one, or collapse to a point, when studies are homogeneous; a warning
+  is issued when that happens. `"HK"` (default), `"classic"`, or `"KR"`.
 
 - prediction_interval:
 
@@ -82,7 +95,9 @@ meta_prop(
 - missing_action:
 
   How incomplete analysis rows are handled: `"exclude"` records and
-  removes them, while `"error"` stops before fitting.
+  removes them, while `"error"` stops before fitting. When a subgroup is
+  requested, a missing subgroup assignment excludes that study from both
+  the overall and subgroup estimates.
 
 - duplicate_action:
 
@@ -95,6 +110,12 @@ meta_prop(
   Handling of subgroup levels containing one study: `"warn"`,
   `"retain"`, `"omit"`, or `"error"`.
 
+- subgroup_tau:
+
+  Whether subgroup random-effects models estimate `"separate"`
+  between-study variances (default) or use a `"common"` tau-squared
+  across subgroups, as in the conventional RevMan analysis.
+
 - pool_method:
 
   `"inverse"` for inverse-variance pooling or `"glmm"` for a
@@ -104,6 +125,17 @@ meta_prop(
 - verbose:
 
   Logical. Print progress messages (default `FALSE`).
+
+- incr:
+
+  Non-negative continuity correction used for boundary proportions in
+  inverse-variance models. Default `0.5`.
+
+- method_incr:
+
+  When to apply `incr`: `"only0"`, `"if0all"`, `"all"`, or `"user"`,
+  following
+  [`meta::metaprop()`](https://rdrr.io/pkg/meta/man/metaprop.html).
 
 ## Value
 
@@ -116,7 +148,9 @@ An object of class `"meta_prop"`, a list containing:
 - table:
 
   Study estimates, confidence limits, weights, and subgroup assignments
-  on the percentage scale.
+  on the percentage scale. Study-level weights are `NA` for GLMM fits
+  because that model does not define inverse-variance percentage
+  weights.
 
 - meta.summary:
 
@@ -159,6 +193,14 @@ completely observed subgroup column are optional. Column headers need
 not literally be `event`, `n`, `studylab`, or `subgroup`; pass the
 actual header names to the corresponding arguments.
 
+## Column names
+
+Every argument that names a column of the data may be given unquoted or
+as a string: `studylab = author` and `studylab = "author"` are the same.
+A variable that holds a column name (`col <- "author"; studylab = col`)
+also works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
+
 ## Examples
 
 ``` r
@@ -170,7 +212,7 @@ result <- meta_prop(
   n        = "npos",
   studylab = "author"
 )
-#> Warning: Duplicate study label(s) were made unique: Rosenthal et al, Comstock et al. See 'label_audit' in the result.
+#> Warning: Duplicate study label(s) were made unique by adding (2), (3), ...: Rosenthal et al, Comstock et al.
 summary(result)
 #> 
 #> Meta-analysis Summary
@@ -189,20 +231,9 @@ summary(result)
 #>   percentages.
 #>   - p-value omitted for pooled proportions; focus on the confidence interval
 #>   and prediction interval.
-#>   - I² quantifies the proportion of total observed variability attributable
-#>   to between-study heterogeneity rather than sampling error.
-#>   - However, I² increases with study precision and may approach 100% even
-#>   when Tau² remains unchanged.
-#>   - Therefore, I² should not be used alone to judge heterogeneity or decide
-#>   whether studies should be pooled.
-#>   - Tau² represents the variance of true effects across studies and is
-#>   generally more informative than I² for judging the magnitude of
-#>   heterogeneity.
-#>   - The prediction interval shows the range of effects expected in a new
-#>   study and helps assess clinical relevance.
 #>   - Confidence interval method for random-effects model: HK.
-#>   - Decisions to pool studies should be based on clinical relevance, not
-#>   solely on statistical heterogeneity.
+#>   - ALERT: duplicate study labels made unique by adding (2), (3), ...:
+#>   Rosenthal et al, Comstock et al.
 #> 
 #> For study-level results: object$table
 # }

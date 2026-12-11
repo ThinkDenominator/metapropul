@@ -3,7 +3,7 @@
 Computes fitted meta-regression effects, confidence intervals, and
 prediction intervals at user-supplied moderator values. The centering,
 scaling, and categorical reference-level decisions recorded by
-[`meta_reg()`](https://drrubesh.github.io/metapropul/reference/meta_reg.md)
+[`meta_reg()`](https://thinkdenominator.github.io/metapropul/reference/meta_reg.md)
 are applied automatically.
 
 ## Usage
