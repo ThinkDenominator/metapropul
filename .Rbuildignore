@@ -36,3 +36,4 @@
 ^.*\.log$
 ^Rplots.*\.pdf$
 ^CRAN-SUBMISSION$
+^vignettes/articles$

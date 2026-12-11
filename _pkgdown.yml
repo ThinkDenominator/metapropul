@@ -31,7 +31,7 @@ home:
 navbar:
   bg: light
   structure:
-    left: [intro, cases, app, reference, news]
+    left: [intro, cases, app, reference, methods, news]
     right: [search, github, lightswitch]
   components:
     intro:
@@ -44,19 +44,27 @@ navbar:
     cases:
       text: Case studies
       menu:
-        - text: "1. Does BCG vaccination prevent tuberculosis? (binary outcomes)"
+        - text: "Ratios: odds and risk ratios (BCG trials)"
           href: articles/case-ratio-bcg.html
-        - text: "2. How common is tuberculosis, and does latitude explain it? (proportions, meta-regression)"
-          href: articles/case-proportion-regression.html
-        - text: "3. Continuous outcomes and risk of bias"
+        - text: "Means: mean differences and risk of bias"
           href: articles/case-mean-appraisal.html
-        - text: "4. Correlations, incidence rates and published estimates"
-          href: articles/case-additional-models.html
-        - text: "5. Umbrella reviews: appraising published meta-analyses"
+        - text: "Proportions and meta-regression"
+          href: articles/case-proportion-regression.html
+        - text: "Incidence rates (person-time)"
+          href: articles/case-additional-models.html#meta-analysis-of-incidence-rates
+        - text: "Correlations"
+          href: articles/case-additional-models.html#meta-analysis-of-correlations
+        - text: "Published estimates with standard errors"
+          href: articles/case-additional-models.html#generic-inverse-variance-meta-analysis
+        - text: -------
+        - text: "Umbrella reviews"
           href: articles/umbrella-reviews.html
     app:
       text: App
       href: articles/app.html
+    methods:
+      text: Methods
+      href: articles/methods.html
 
 articles:
   - title: Get started
@@ -66,17 +74,21 @@ articles:
       - input-data-formats
   - title: Case studies
     desc: >
-      Each case study starts from a review question and a bundled dataset and
-      ends with the outputs a manuscript needs and what to report.
+      One worked review per kind of data, from the review question and a
+      bundled dataset to the outputs a manuscript needs and what to report.
+      Each page links to its R code.
     contents:
       - case-ratio-bcg
-      - case-proportion-regression
       - case-mean-appraisal
+      - case-proportion-regression
       - case-additional-models
       - umbrella-reviews
   - title: The app
     contents:
       - app
+  - title: Methods
+    contents:
+      - articles/methods
 
 reference:
   - title: Fit a model

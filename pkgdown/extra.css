@@ -14,3 +14,6 @@ img { max-width: 100%; height: auto; }
 figure.app-shot { margin: 1rem 0 1.75rem; }
 figure.app-shot img { border: 1px solid var(--mp-line); border-radius: 4px; }
 figure.app-shot figcaption { font-size: .9rem; color: var(--mp-muted); margin-top: .4rem; }
+.script-download { font-size: .9rem; color: var(--mp-muted); margin: .25rem 0 1.25rem; }
+.script-download a { font-family: Menlo, Consolas, 'Liberation Mono', monospace; }
+table.data-to-function { font-size: .95rem; }

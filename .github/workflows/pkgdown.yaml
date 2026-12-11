@@ -30,6 +30,14 @@ jobs:
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = TRUE)
         shell: Rscript {0}
+      - name: R code of each article, for download
+        run: |
+          dir.create("docs/scripts", showWarnings = FALSE)
+          rmd <- list.files("vignettes", "\\.Rmd$", full.names = TRUE)
+          out <- file.path("docs/scripts", sub("\\.Rmd$", ".R", basename(rmd)))
+          invisible(mapply(knitr::purl, rmd, out, MoreArgs = list(documentation = 1, quiet = TRUE)))
+        shell: Rscript {0}
+
       - name: Deploy to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@v4.6.8
         with:

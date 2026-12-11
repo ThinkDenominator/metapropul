@@ -1,52 +1,73 @@
 # metapropul
 
-Meta-analysis from study data to publication-ready outputs.
+Meta-analysis from study data to publication-ready outputs, in R or in a
+point-and-click app.
 
 One function fits the model. The same fitted object gives the forest plot,
 the results table, subgroups, meta-regression, influence and cumulative
-analyses, publication-bias assessment and risk-of-bias figures. Umbrella
-reviews are reported without re-pooling the included reviews. Every number
-comes from the established engines (`meta`, `metafor`, `metasens`);
-metapropul adds the workflow, the checks and the reporting.
+analyses, small-study and risk-of-bias assessment. Umbrella reviews are
+reported without re-pooling the included reviews. Every estimate comes from
+the established packages `meta` and `metafor`; metapropul adds the workflow,
+the checks and the reporting.
+
+**For** systematic reviewers, epidemiologists, clinicians and students who
+want correct defaults, readable output and code they can put in a
+manuscript's supplement.
+
+## Install
 
 ``` r
 install.packages("metapropul")
 # development version: pak::pak("ThinkDenominator/metapropul")
 ```
 
+## Two minutes, one dataset
+
 ``` r
 library(metapropul)
 dat_bcg$ncon <- dat_bcg$cpos + dat_bcg$cneg
 fit <- meta_ratio(dat_bcg, tpos, npos, cpos, ncon, studylab = author)
-summary(fit)
-forest_meta(fit)
+summary(fit)        # pooled estimate, CI, prediction interval, Q, I², τ²
+forest_meta(fit)    # forest plot sized for the number of studies
+table_meta(fit)     # publication table (Word, PDF)
 ```
 
 ![Forest plot of 13 BCG trials](reference/figures/README-forest-1.png)
 
-## Case studies
+## Which function for my data?
 
-Each case study starts from a review question and a bundled dataset, and ends
-with the outputs a manuscript needs.
+| Your data | Function | Case study |
+|---|---|---|
+| Events and totals in two groups, or OR/RR/HR with CIs | `meta_ratio()` | [Ratios](articles/case-ratio-bcg.html) |
+| Means, SDs and n per group, or MD/SMD with CIs | `meta_mean()` | [Means](articles/case-mean-appraisal.html) |
+| Events and sample sizes in one group | `meta_prop()` | [Proportions](articles/case-proportion-regression.html) |
+| Events and person-time | `meta_rate()` | [Incidence rates](articles/case-additional-models.html#meta-analysis-of-incidence-rates) |
+| Correlations and n | `meta_cor()` | [Correlations](articles/case-additional-models.html#meta-analysis-of-correlations) |
+| Any estimate with SE, variance or CI | `meta_generic()` | [Published estimates](articles/case-additional-models.html#generic-inverse-variance-meta-analysis) |
+| Study-level moderators | `meta_reg()` | [Meta-regression](articles/case-proportion-regression.html) |
+| Risk-of-bias judgements | `plot_rob()`, `forest_meta(rob = )` | [Risk of bias](articles/case-mean-appraisal.html) |
+| Several published meta-analyses of one question | `umbrella_review()` | [Umbrella reviews](articles/umbrella-reviews.html) |
 
-1. [Does BCG vaccination prevent tuberculosis?](articles/case-ratio-bcg.html)
-   Odds ratios, subgroups, influence, cumulative evidence, small-study effects.
-2. [How common is tuberculosis, and does latitude explain the differences?](articles/case-proportion-regression.html)
-   Proportions and meta-regression.
-3. [Continuous outcomes and risk of bias](articles/case-mean-appraisal.html)
-   Mean differences, sensitivity analyses and risk-of-bias figures.
-4. [Correlations, incidence rates and published estimates](articles/case-additional-models.html)
-5. [Umbrella reviews](articles/umbrella-reviews.html)
-   Credibility, GRADE, review quality and overlap, without pooling reviews.
+Every case study starts from a review question and a bundled dataset and ends
+with what to report. Each page has its R code to download (for example
+[case-ratio-bcg.R](scripts/case-ratio-bcg.R)), ready to run or adapt.
 
 ## The app
 
-The same analyses without writing code: `metapropul_app()` runs the package
-behind a point-and-click interface and shows the exact R code for every
-result. [See the app](articles/app.html).
+`metapropul_app()` runs the same analyses without writing code: import or
+choose an example dataset, map the columns, run, then customise, export and
+copy the exact R code behind every result. Inside RStudio it opens in a
+window (also from *Addins*); elsewhere, in the browser.
 
-## Start here
+![The app: result header with Customise, Export and Code](app/03-result.png)
 
-- [A five-minute tour](articles/metapropul-intro.html)
-- [Preparing CSV and Excel data](articles/input-data-formats.html)
+[See the app in one minute](articles/app.html)
+
+## More
+
+- [A five-minute tour](articles/metapropul-intro.html) and
+  [preparing CSV and Excel data](articles/input-data-formats.html)
+- [Methods and references](articles/methods.html): what each output computes
+  and what to cite
 - [Function reference](reference/index.html)
+- Questions and problems: [GitHub issues](https://github.com/ThinkDenominator/metapropul/issues)
