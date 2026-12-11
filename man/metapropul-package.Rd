@@ -32,8 +32,8 @@ Warnings and errors are unaffected. Default \code{FALSE}.}
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/drrubesh/metapropul}
-  \item Report bugs at \url{https://github.com/drrubesh/metapropul/issues}
+  \item \url{https://github.com/ThinkDenominator/metapropul}
+  \item Report bugs at \url{https://github.com/ThinkDenominator/metapropul/issues}
 }
 
 }

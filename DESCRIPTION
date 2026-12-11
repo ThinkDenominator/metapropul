@@ -40,8 +40,8 @@ Description: Fits and reports meta-analyses of odds ratios, risk ratios,
     <doi:10.1097/XEB.0000000000000141>). Estimation is delegated to 'meta'
     and 'metafor'.
 License: GPL-3
-URL: https://github.com/drrubesh/metapropul
-BugReports: https://github.com/drrubesh/metapropul/issues
+URL: https://github.com/ThinkDenominator/metapropul
+BugReports: https://github.com/ThinkDenominator/metapropul/issues
 Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)

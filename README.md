@@ -5,8 +5,8 @@
 
 <!-- badges: start -->
 
-[![R-CMD-check](https://github.com/drrubesh/metapropul/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/drrubesh/metapropul/actions/workflows/R-CMD-check.yaml)
-[![pkgdown](https://github.com/drrubesh/metapropul/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/drrubesh/metapropul/actions/workflows/pkgdown.yaml)
+[![R-CMD-check](https://github.com/ThinkDenominator/metapropul/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/ThinkDenominator/metapropul/actions/workflows/R-CMD-check.yaml)
+[![pkgdown](https://github.com/ThinkDenominator/metapropul/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/ThinkDenominator/metapropul/actions/workflows/pkgdown.yaml)
 <!-- badges: end -->
 
 **Meta-analysis from study data to publication-ready outputs, in one
@@ -23,7 +23,7 @@ reporting.
 
 ``` r
 # install.packages("pak")
-pak::pak("drrubesh/metapropul")
+pak::pak("ThinkDenominator/metapropul")
 ```
 
 ## Two minutes, one dataset
@@ -584,4 +584,4 @@ The vignettes are installed with the package and listed by
 
 metapropul is a [Think Denominator](https://thinkdenominator.com)
 package. Please report problems at
-<https://github.com/drrubesh/metapropul/issues>.
+<https://github.com/ThinkDenominator/metapropul/issues>.

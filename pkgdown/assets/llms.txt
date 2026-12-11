@@ -2,7 +2,7 @@
 
 > metapropul is an R package for meta-analysis in systematic reviews. One call fits a pooled model from raw study data or pre-computed effects; companion functions produce publication-ready forest plots, gt tables, subgroup analyses, meta-regression, influence diagnostics, publication-bias assessment, risk-of-bias figures and a non-pooling umbrella-review workflow. It wraps the 'meta' and 'metafor' engines and reports every exclusion, assumption and option it applied.
 
-Use this file to help a person run a meta-analysis with metapropul. Every function below is exported; argument names are exact. Column arguments are quoted column NAMES in the user's data frame, not vectors. Install from CRAN with `install.packages("metapropul")` or from GitHub with `remotes::install_github("drrubesh/metapropul")`. Site: https://drrubesh.github.io/metapropul/ ; source: https://github.com/drrubesh/metapropul.
+Use this file to help a person run a meta-analysis with metapropul. Every function below is exported; argument names are exact. Column arguments are quoted column NAMES in the user's data frame, not vectors. Install from CRAN with `install.packages("metapropul")` or from GitHub with `remotes::install_github("ThinkDenominator/metapropul")`. Source: https://github.com/ThinkDenominator/metapropul.
 
 ## Choosing the model function
 
@@ -88,12 +88,10 @@ bubble_plot(reg)
 
 ## Documentation
 
-- Function reference: https://drrubesh.github.io/metapropul/reference/
-- Getting started: https://drrubesh.github.io/metapropul/articles/metapropul-intro.html
-- Input data formats: https://drrubesh.github.io/metapropul/articles/input-data-formats.html
-- Case studies: ratio (BCG), proportion + regression, mean + appraisal, additional models: https://drrubesh.github.io/metapropul/articles/
-- Umbrella reviews: https://drrubesh.github.io/metapropul/articles/umbrella-reviews.html
-- Changelog: https://drrubesh.github.io/metapropul/news/
+- Function reference: `help(package = "metapropul")`
+- Vignettes: `browseVignettes("metapropul")` (getting started, input data formats, case studies, umbrella reviews)
+- Changelog: `news(package = "metapropul")`
+- Source and issues: https://github.com/ThinkDenominator/metapropul
 
 ## Customising forest plots
 
