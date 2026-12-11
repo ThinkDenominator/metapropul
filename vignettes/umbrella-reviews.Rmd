@@ -109,6 +109,15 @@ classify_umbrella(umbrella, primary_diagnostics)[,
   c("Outcome", "Review", "EvidenceClass")]
 ```
 
+The diagnostic summary records whether the largest study was selected using
+participant count or precision and flags ties. Egger testing is performed only
+within each source meta-analysis and only when `min_egger` is reached. When it
+is unavailable, `SmallStudyReason` distinguishes insufficient study count from
+model failure. Excess-significance calculations report both the observed and
+expected numbers of significant primary studies. These diagnostics inform the
+quantitative credibility classification; they are not automated GRADE,
+AMSTAR 2, or ROBIS judgements.
+
 ## Primary-study overlap
 
 ```{r}
@@ -126,7 +135,9 @@ overlap$pairwise
 `plot_study_overlap()` displays the citation matrix, pairwise Jaccard overlap,
 or corrected covered area. `sensitivity_umbrella_overlap()` compares which
 reported review would be retained under prespecified selection strategies; it
-does not pool the selected reviews.
+does not pool the selected reviews. For multiple outcomes, use the named
+`overlap$matrices` list. The convenience `overlap$matrix` is deliberately
+`NULL`, because combining outcome-specific memberships could overwrite cells.
 
 ```{r overlap-plot, fig.width=7, fig.height=4.5}
 plot_study_overlap(overlap, type = "citation_matrix")
@@ -141,9 +152,10 @@ plot_study_overlap(overlap, type = "cca")
 ```
 
 The triangular CCA heatmap follows the convention used by `ccaR`: pairwise CCA
-percentages appear below the diagonal, while grey diagonal cells show the
-number of unique primary studies in each review. For several outcomes, an
-overall summary bar plot is also available.
+percentages occupy one triangle, while grey diagonal cells show the number of
+studies found only in that review and the total number included by that review.
+Structural missing cells are removed from the CCA denominator. For several
+outcomes, an overall summary bar plot is also available.
 
 ```{r cca-summary-plot, fig.width=7, fig.height=4.5}
 plot_study_overlap(overlap, type = "cca_summary")
@@ -152,7 +164,10 @@ plot_study_overlap(overlap, type = "cca_summary")
 ## Review-selection sensitivity
 
 Selection strategies choose one already reported result per outcome; they do
-not calculate a synthesis across reviews.
+not calculate a synthesis across reviews. `lowest_overlap` minimises the mean
+adjusted pairwise CCA by default. Set `overlap_metric = "jaccard"` or
+`"overlap_minimum"` for an explicitly labelled sensitivity analysis; the
+returned `SelectionMetric` and `SelectionScore` make that decision auditable.
 
 ```{r}
 sensitivity_umbrella_overlap(
@@ -166,5 +181,6 @@ sensitivity_umbrella_overlap(
     "Cardiovascular disease" = "Review B",
     "Mortality" = "Review D"
   )
-)[, c("Outcome", "Review", "Strategy", "Estimate")]
+)[, c("Outcome", "Review", "Strategy", "SelectionMetric",
+  "SelectionScore", "Estimate")]
 ```

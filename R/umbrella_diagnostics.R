@@ -19,13 +19,16 @@
 #'   same review: `"error"`, `"precision"`, or `"first"`.
 #' @param tolerance Numerical equivalence tolerance.
 #' @return An `umbrella_primary_diagnostics` object. Its summary has one row per
-#'   source review result and can be passed to [classify_umbrella()].
+#'   source review result and can be passed to [classify_umbrella()]. It records
+#'   how the largest study was identified, whether that choice was tied, and
+#'   why a small-study test was unavailable.
 #' @section CSV and Excel columns:
 #' Use one row per primary-study estimate within a source review. Outcome,
 #' review, study, effect, lower limit, and upper limit are required;
 #' participants are optional. Every outcome--review group must contain at
 #' least two unique primary studies. Studies from different reviews are never
 #' combined into a new pooled estimate.
+#' @template column-names
 #' @export
 diagnose_umbrella_primary <- function(data, outcome, review, study, effect,
                                       lower, upper, participants = NULL,
@@ -35,7 +38,18 @@ diagnose_umbrella_primary <- function(data, outcome, review, study, effect,
                                       reported_effect = NULL, min_egger = 10L,
                                       duplicate_action = c("error", "precision", "first"),
                                       tolerance = sqrt(.Machine$double.eps)) {
+  # Column arguments may be given unquoted (tpos) or as strings ("tpos").
+  .env <- parent.frame()
+  outcome <- .col_name(substitute(outcome), data, .env, "outcome")
+  review <- .col_name(substitute(review), data, .env, "review")
+  study <- .col_name(substitute(study), data, .env, "study")
+  effect <- .col_name(substitute(effect), data, .env, "effect")
+  lower <- .col_name(substitute(lower), data, .env, "lower")
+  upper <- .col_name(substitute(upper), data, .env, "upper")
+  participants <- .col_name(substitute(participants), data, .env, "participants")
+  reported_effect <- .col_name(substitute(reported_effect), data, .env, "reported_effect")
   if (!inherits(data, "data.frame")) stop("'data' must be a data frame.", call. = FALSE)
+  if (nrow(data) < 1L) stop("'data' must contain at least one primary-study estimate.", call. = FALSE)
   effect_scale <- match.arg(effect_scale); expected_effect <- match.arg(expected_effect)
   duplicate_action <- match.arg(duplicate_action)
   method <- match.arg(method, c("REML", "DL", "PM", "ML", "HE", "HS", "SJ", "EB"))
@@ -48,14 +62,26 @@ diagnose_umbrella_primary <- function(data, outcome, review, study, effect,
   if (!is.numeric(min_egger) || min_egger < 3 || min_egger != as.integer(min_egger)) stop("'min_egger' must be an integer of at least 3.", call. = FALSE)
   if (!is.numeric(tolerance) || tolerance < 0 || !is.finite(tolerance)) stop("'tolerance' must be non-negative and finite.", call. = FALSE)
   for (column in c(effect, lower, upper)) if (!is.numeric(data[[column]])) stop(sprintf("Column '%s' must be numeric.", column), call. = FALSE)
-  if (!is.null(participants) && (!is.numeric(data[[participants]]) || any(data[[participants]] < 0, na.rm = TRUE))) stop("Participant counts must be numeric and non-negative.", call. = FALSE)
+  if (!is.null(participants) && (!is.numeric(data[[participants]]) ||
+      any(!is.na(data[[participants]]) & (!is.finite(data[[participants]]) |
+        data[[participants]] < 0 | data[[participants]] != floor(data[[participants]]))))) {
+    stop("Participant counts must be finite, non-negative whole numbers or missing.", call. = FALSE)
+  }
+  if (!is.null(reported_effect) && !is.numeric(data[[reported_effect]])) {
+    stop("The reported pooled-effect column must be numeric.", call. = FALSE)
+  }
   invalid <- !is.finite(data[[effect]]) | !is.finite(data[[lower]]) | !is.finite(data[[upper]]) |
-    data[[lower]] > data[[effect]] | data[[effect]] > data[[upper]]
+    data[[lower]] >= data[[upper]] | data[[lower]] > data[[effect]] |
+    data[[effect]] > data[[upper]]
   if (effect_scale == "ratio") invalid <- invalid | data[[lower]] <= 0 | data[[effect]] <= 0 | data[[upper]] <= 0
   if (any(invalid)) stop("Effects must have finite ordered limits; ratio estimates must be positive.", call. = FALSE)
   work <- data
-  work$.outcome <- as.character(data[[outcome]]); work$.review <- as.character(data[[review]]); work$.study <- as.character(data[[study]])
-  if (anyNA(work$.outcome) || anyNA(work$.review) || anyNA(work$.study)) stop("Outcome, review, and study identifiers cannot be missing.", call. = FALSE)
+  work$.outcome <- trimws(as.character(data[[outcome]])); work$.review <- trimws(as.character(data[[review]])); work$.study <- trimws(as.character(data[[study]]))
+  if (anyNA(work$.outcome) || anyNA(work$.review) || anyNA(work$.study) ||
+      any(!nzchar(work$.outcome)) || any(!nzchar(work$.review)) ||
+      any(!nzchar(work$.study))) {
+    stop("Outcome, review, and study identifiers cannot be missing or empty.", call. = FALSE)
+  }
   z_ci <- stats::qnorm(1 - (1 - ci_level) / 2)
   work$.yi <- if (effect_scale == "ratio") log(data[[effect]]) else data[[effect]]
   work$.sei <- if (effect_scale == "ratio") (log(data[[upper]]) - log(data[[lower]])) / (2 * z_ci) else (data[[upper]] - data[[lower]]) / (2 * z_ci)
@@ -79,10 +105,23 @@ diagnose_umbrella_primary <- function(data, outcome, review, study, effect,
   critical <- stats::qnorm(1 - alpha / 2); transform <- if (effect_scale == "ratio") exp else identity
   summaries <- lapply(names(groups), function(name) {
     rows <- groups[[name]]; yi <- deduplicated$.yi[rows]; sei <- deduplicated$.sei[rows]
-    largest <- if (is.null(participants) || all(is.na(deduplicated[[participants]][rows]))) which.min(sei) else which.max(replace(deduplicated[[participants]][rows], is.na(deduplicated[[participants]][rows]), -Inf))
+    use_participants <- !is.null(participants) &&
+      !all(is.na(deduplicated[[participants]][rows]))
+    ranking <- if (use_participants) deduplicated[[participants]][rows] else -sei
+    ranking[is.na(ranking)] <- -Inf
+    candidates <- which(ranking == max(ranking))
+    if (length(candidates) > 1L) {
+      candidates <- candidates[sei[candidates] == min(sei[candidates])]
+    }
+    largest <- candidates[1L]
+    largest_tied <- sum(ranking == max(ranking)) > 1L
     theta <- if (expected_effect == "largest") yi[largest] else {
       reported <- unique(deduplicated[[reported_effect]][rows]); reported <- reported[!is.na(reported)]
       if (length(reported) != 1L) stop(sprintf("Reported effect must be constant within '%s'.", name), call. = FALSE)
+      if (!is.finite(reported) || (effect_scale == "ratio" && reported <= 0)) {
+        stop(sprintf("Reported effect must be finite%s within '%s'.",
+          if (effect_scale == "ratio") " and positive" else "", name), call. = FALSE)
+      }
       if (effect_scale == "ratio") log(reported) else reported
     }
     power <- stats::pnorm(-critical - theta / sei) + 1 - stats::pnorm(critical - theta / sei)
@@ -91,12 +130,21 @@ diagnose_umbrella_primary <- function(data, outcome, review, study, effect,
       statistic <- (observed - expected)^2 / expected + ((length(rows) - observed) - (length(rows) - expected))^2 / (length(rows) - expected)
       stats::pchisq(statistic, 1, lower.tail = FALSE)
     }
-    egger <- if (length(rows) >= min_egger) tryCatch(metafor::regtest(models[[name]], predictor = "sei"), error = function(e) NULL) else NULL
+    egger_error <- NULL
+    egger <- if (length(rows) >= min_egger) tryCatch(
+      metafor::regtest(models[[name]], predictor = "sei"),
+      error = function(e) { egger_error <<- conditionMessage(e); NULL }) else NULL
+    small_study_reason <- if (!is.null(egger)) NA_character_ else if (length(rows) < min_egger)
+      sprintf("Fewer than %d primary studies", min_egger) else
+      paste("Egger test failed:", egger_error %||% "unknown model error")
     tibble::tibble(Outcome = deduplicated$.outcome[rows[1]], Review = deduplicated$.review[rows[1]],
       PrimaryStudies = length(rows), LargestStudy = deduplicated$.study[rows[largest]],
+      LargestStudyBasis = if (use_participants) "participants" else "precision",
+      LargestStudyTie = largest_tied,
       LargestEstimate = transform(yi[largest]), LargestStudyP = 2 * stats::pnorm(-abs(yi[largest] / sei[largest])),
       SmallStudyZ = if (is.null(egger)) NA_real_ else egger$zval, SmallStudyP = if (is.null(egger)) NA_real_ else egger$pval,
-      SmallStudyAvailable = !is.null(egger), ObservedSignificant = observed, ExpectedSignificant = expected,
+      SmallStudyAvailable = !is.null(egger), SmallStudyReason = small_study_reason,
+      ObservedSignificant = observed, ExpectedSignificant = expected,
       ExcessSignificanceP = excess_p, ExcessSignificance = observed > expected && excess_p < alpha)
   })
   structure(list(summary = dplyr::bind_rows(summaries), data = deduplicated,
@@ -118,28 +166,50 @@ diagnose_umbrella_primary <- function(data, outcome, review, study, effect,
 #'   `"largest"`, `"first"`, or `"error"`.
 #' @param missing_action Handling when a strategy has no usable ranking data:
 #'   `"warn"`, `"exclude"`, or `"error"`.
+#' @param overlap_metric Pairwise measure used by `"lowest_overlap"`: corrected
+#'   covered area (`"cca"`, the default), Jaccard similarity (`"jaccard"`), or
+#'   overlap divided by the smaller review (`"overlap_minimum"`). The selected
+#'   review minimises its mean pairwise value within the outcome.
 #' @return An `umbrella_selection_sensitivity` table with one selected reported
 #'   result per outcome and strategy; no synthesis is performed.
 #' @export
 sensitivity_umbrella_overlap <- function(object, overlap = NULL,
-                                         strategies = c("highest_quality", "most_recent", "most_comprehensive", "lowest_overlap"),
+                                         strategies = c("highest_quality", "most_recent", "most_comprehensive"),
                                          user_selected = NULL,
                                          tie_break = c("most_recent", "largest", "first", "error"),
-                                         missing_action = c("warn", "exclude", "error")) {
+                                         missing_action = c("warn", "exclude", "error"),
+                                         overlap_metric = c("cca", "jaccard", "overlap_minimum")) {
   if (!inherits(object, "umbrella_review")) stop("'object' must be an umbrella_review object.", call. = FALSE)
   allowed <- c("highest_quality", "lowest_risk_of_bias", "most_recent", "most_comprehensive", "largest_participant_count", "lowest_overlap", "user_selected")
   strategies <- match.arg(strategies, allowed, several.ok = TRUE)
   tie_break <- match.arg(tie_break); missing_action <- match.arg(missing_action)
+  overlap_metric <- match.arg(overlap_metric)
   if ("lowest_overlap" %in% strategies && !inherits(overlap, "umbrella_overlap")) stop("Supply 'overlap' for lowest_overlap selection.", call. = FALSE)
   if ("user_selected" %in% strategies && (is.null(user_selected) || is.null(names(user_selected)))) stop("'user_selected' must be named by outcome.", call. = FALSE)
   d <- object$results
+  if ("user_selected" %in% strategies) {
+    missing_outcomes <- setdiff(unique(d$Outcome), names(user_selected))
+    if (length(missing_outcomes)) {
+      stop("'user_selected' is missing outcome(s): ",
+        paste(missing_outcomes, collapse = ", "), call. = FALSE)
+    }
+  }
   quality_score <- function(x) unname(c("critically low" = 1, low = 2, moderate = 3, high = 4)[tolower(x)])
   rob_score <- function(x) unname(c(high = 1, "some concerns" = 2, moderate = 2, low = 3)[tolower(x)])
   overlap_score <- function(outcome, review) {
     p <- overlap$pairwise
-    if (!identical(outcome, "Overall") && outcome %in% p$Outcome) p <- p[p$Outcome == outcome, , drop = FALSE]
-    values <- p$Jaccard[p$Review1 == review | p$Review2 == review]
-    if (!length(values)) 0 else mean(values, na.rm = TRUE)
+    if (outcome %in% p$Outcome) {
+      p <- p[p$Outcome == outcome, , drop = FALSE]
+    } else if (identical(unique(p$Outcome), "Overall")) {
+      p <- p[p$Outcome == "Overall", , drop = FALSE]
+    } else if (!identical(outcome, "Overall")) {
+      return(NA_real_)
+    }
+    metric_column <- c(cca = "CCA", jaccard = "Jaccard",
+      overlap_minimum = "Overlap.minimum")[[overlap_metric]]
+    values <- p[[metric_column]][p$Review1 == review | p$Review2 == review]
+    values <- values[is.finite(values)]
+    if (!length(values)) NA_real_ else mean(values)
   }
   selected <- list()
   for (strategy in strategies) for (outcome_name in unique(d$Outcome)) {
@@ -183,6 +253,9 @@ sensitivity_umbrella_overlap <- function(object, overlap = NULL,
     }
     if (!length(index) || is.na(index) || !is.finite(index)) next
     row <- candidates[index, , drop = FALSE]; row$Strategy <- strategy
+    row$SelectionMetric <- if (strategy == "lowest_overlap") overlap_metric else strategy
+    row$SelectionScore <- if (strategy == "user_selected") NA_real_ else unname(score[index])
+    if (strategy == "lowest_overlap") row$SelectionScore <- -row$SelectionScore
     selected[[length(selected) + 1L]] <- row
   }
   result <- if (length(selected)) dplyr::bind_rows(selected) else tibble::tibble()

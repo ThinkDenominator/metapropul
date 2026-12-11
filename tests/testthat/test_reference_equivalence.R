@@ -35,7 +35,7 @@ test_that("core models agree with direct meta calls", {
 test_that("fixed and random subgroup estimates agree with meta", {
   for (model in c("fixed", "random")) {
     got <- meta_prop(dat_bcg, "tpos", "npos", "author", "alloc",
-      model = model)
+      model = model, duplicate_action = "make_unique")
     ref <- meta::metaprop(
       event = dat_bcg$tpos, n = dat_bcg$npos, studlab = dat_bcg$author,
       subgroup = dat_bcg$alloc, sm = "PLOGIT", method = "Inverse",
@@ -50,6 +50,28 @@ test_that("fixed and random subgroup estimates agree with meta", {
   }
 })
 
+test_that("common-tau subgroup analysis agrees with direct meta output", {
+  got <- suppressWarnings(meta_prop(
+    dat_bcg, "tpos", "npos", "author", "alloc",
+    model = "random", ci_method = "classic", subgroup_tau = "common"
+  ))
+  ref <- suppressWarnings(meta::metaprop(
+    event = dat_bcg$tpos, n = dat_bcg$npos,
+    studlab = make.unique(as.character(dat_bcg$author)),
+    subgroup = dat_bcg$alloc, sm = "PLOGIT", method = "Inverse",
+    method.tau = "REML", method.random.ci = "classic",
+    random = TRUE, common = FALSE, prediction = TRUE,
+    tau.common = TRUE, backtransf = TRUE
+  ))
+
+  expect_true(got$meta$tau.common)
+  expect_identical(got$settings$subgroup_tau, "common")
+  expect_equal(got$meta$tau2.w, ref$tau2.w, tolerance = 1e-10)
+  expect_equal(got$meta$TE.random.w, ref$TE.random.w, tolerance = 1e-10)
+  expect_equal(got$subgroup_test$statistic, ref$Q.b.random,
+    tolerance = 1e-10)
+})
+
 test_that("meta-regression coefficients agree with direct metafor fit", {
   got <- meta_reg(.fix_prop, dat_bcg, ~ ablat, "author",
     min_studies_per_parameter = 5)
@@ -59,6 +81,18 @@ test_that("meta-regression coefficients agree with direct metafor fit", {
   )
   expect_equal(as.numeric(stats::coef(got$meta)),
     as.numeric(stats::coef(ref)), tolerance = 1e-10)
+})
+
+test_that("meta-regression predictions agree with direct metafor predictions", {
+  got <- meta_reg(.fix_prop, dat_bcg, ~ ablat, "author", center = "ablat",
+    test = "knha", min_studies_per_parameter = 5)
+  requested <- data.frame(ablat = c(20, 40, 60))
+  predicted <- predict_meta_reg(got, requested, scale = "model")
+  centered <- requested$ablat - mean(dat_bcg$ablat)
+  direct <- stats::predict(got$meta, newmods = matrix(centered, ncol = 1))
+  expect_equal(predicted$estimate, as.numeric(direct$pred), tolerance = 1e-10)
+  expect_equal(predicted$conf.low, as.numeric(direct$ci.lb), tolerance = 1e-10)
+  expect_equal(predicted$pred.low, as.numeric(direct$pi.lb), tolerance = 1e-10)
 })
 
 test_that("study-count matrix and edge values behave deliberately", {

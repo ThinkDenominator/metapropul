@@ -2,7 +2,7 @@
 % Please edit documentation in R/doi_plot.R
 \name{doi_plot}
 \alias{doi_plot}
-\title{DOI plot for publication bias (small meta-analyses)}
+\title{DOI plot and LFK index for funnel asymmetry}
 \usage{
 doi_plot(
   object,
@@ -15,8 +15,7 @@ doi_plot(
 )
 }
 \arguments{
-\item{object}{A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-object.}
+\item{object}{Any supported metapropul meta-analysis object.}
 
 \item{title}{Optional character string for the plot title. No title is
 drawn when \code{NULL} (the default).}
@@ -33,13 +32,13 @@ drawn when \code{NULL} (the default).}
 \item{...}{Additional arguments passed to \code{metasens::doiplot()}.}
 }
 \value{
-Invisibly returns \code{NULL}.
+Invisibly returns the \code{metasens::lfkindex()} result used to draw the
+plot.
 }
 \description{
 Displays a DOI plot and LFK index using \code{metasens::doiplot()}.
-Recommended for meta-analyses with fewer than 10 studies, where Egger's
-and Begg's tests have low power. For larger analyses, use
-\code{publication_bias()} instead.
+This is a complementary asymmetry diagnostic and should not be interpreted
+as proof of publication bias.
 }
 \examples{
 \donttest{

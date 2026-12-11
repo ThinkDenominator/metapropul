@@ -17,8 +17,7 @@ forest_influence(
 )
 }
 \arguments{
-\item{object}{A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-object.}
+\item{object}{A fitted metapropul meta-analysis object.}
 
 \item{title}{Optional character string printed above the plot. No title is
 drawn when \code{NULL} (the default).}
@@ -40,14 +39,17 @@ Default is \code{FALSE}.}
 
 \item{height}{Optional plot height in inches (overrides auto-sizing).}
 
-\item{...}{Additional arguments passed to \code{meta::forest()}.}
+\item{...}{The appearance arguments of \code{\link{forest_meta}} that
+apply here (\code{study}, \code{effect}, \code{ci}, \code{axis},
+\code{heterogeneity}, \code{digits}, \code{colour}, \code{sort},
+\code{footer}), then anything else for \code{meta::forest()}.}
 }
 \value{
 Invisibly returns \code{TRUE}.
 }
 \description{
-Draws a leave-one-out influence forest plot from a \code{meta_ratio},
-\code{meta_mean}, or \code{meta_prop} object.
+Draws a leave-one-out influence forest plot from any fitted metapropul
+meta-analysis object.
 }
 \examples{
 \donttest{

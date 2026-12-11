@@ -5,6 +5,9 @@
 #'
 #' @param object A \code{meta_reg} object.
 #' @param backtransform Logical; include back-transformed effects when defined.
+#' @param include_tests Logical; append omnibus and term-level joint moderator
+#'   tests as a source note. This is useful for categorical moderators and
+#'   interactions represented by more than one coefficient.
 #' @param title Optional table title.
 #' @param save_as One of \code{"viewer"}, \code{"docx"}, or \code{"pdf"}.
 #' @param filename Optional output path when saving.
@@ -13,7 +16,7 @@
 #' @export
 table_meta_reg <- function(object, backtransform = TRUE, title = NULL,
                            save_as = c("viewer", "docx", "pdf"),
-                           filename = NULL) {
+                           filename = NULL, include_tests = TRUE) {
   if (!inherits(object, "meta_reg")) {
     stop("'object' must be a meta_reg object.", call. = FALSE)
   }
@@ -24,6 +27,11 @@ table_meta_reg <- function(object, backtransform = TRUE, title = NULL,
   )
   display <- data[, c("Term", "Estimate [95% CI]", "p.value")]
   names(display)[3] <- "p-value"
+  # Readable terms ("intrcpt" -> "Intercept", "allocrandom" -> "alloc: random")
+  # and p-values that never print as 0.000.
+  display$Term <- .meta_reg_term_labels(display$Term, object)
+  display$`p-value` <- ifelse(is.na(display$`p-value`), NA_character_,
+    ifelse(display$`p-value` < 0.001, "< 0.001", formatC(display$`p-value`, format = "f", digits = 3)))
 
   if (isTRUE(backtransform) && any(data$backtransformable)) {
     display$`Back-transformed [95% CI]` <- ifelse(
@@ -33,18 +41,29 @@ table_meta_reg <- function(object, backtransform = TRUE, title = NULL,
       ""
     )
   }
+  test_note <- NULL
+  if (isTRUE(include_tests) && !is.null(object$moderator_tests)) {
+    test_note <- paste(vapply(seq_len(nrow(object$moderator_tests)), function(i) {
+      row <- object$moderator_tests[i, ]
+      sprintf("%s: QM(%d) = %.2f, p %s", row$Term, row$df, row$QM,
+        if (is.na(row$p.value)) "= NA" else if (row$p.value < 0.001) "< 0.001" else
+          paste("=", formatC(row$p.value, format = "f", digits = 3)))
+    }, character(1)), collapse = "; ")
+  }
   gt_table <- gt::gt(display) |>
     .gt_optional_title(title) |>
-    gt::fmt_number(columns = "p-value", decimals = 3) |>
+    gt::sub_missing(columns = gt::everything(), missing_text = "\u2014") |>
     gt::tab_source_note(sprintf(
-      "k = %d; inference = %s; residual tau-squared = %.4f; R-squared analog = %s",
-      object$meta$k, object$test, object$meta$tau2,
-      if (is.na(object$r2_analog)) "NA" else paste0(object$r2_analog, "%")
+      "k = %d; %s inference; residual Tau\u00b2 = %s; R\u00b2 analogue = %s.",
+      object$meta$k, object$test, .fmt_est(object$meta$tau2, 4L),
+      if (is.na(object$r2_analog)) "\u2014" else paste0(.fmt_est(object$r2_analog, 1L), "%")
     ))
+  if (!is.null(test_note)) {
+    gt_table <- gt::tab_source_note(gt_table, test_note)
+  }
 
   if (identical(save_as, "viewer")) {
-    print(gt_table)
-    return(invisible(gt_table))
+    return(.show_gt(gt_table))
   }
   if (is.null(filename)) {
     filename <- file.path(tempdir(), paste0(
@@ -52,7 +71,7 @@ table_meta_reg <- function(object, backtransform = TRUE, title = NULL,
     ))
   }
   gt::gtsave(gt_table, filename)
-  message("Table saved to: ", normalizePath(filename, mustWork = FALSE))
+  .msg("Table saved to: ", normalizePath(filename, mustWork = FALSE))
   invisible(gt_table)
 }
 
@@ -176,6 +195,10 @@ plot_meta_reg <- function(object,
   }
 
   p <- p + ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(
+      plot.margin = ggplot2::margin(12, 18, 14, 16),
+      axis.title = ggplot2::element_text(margin = ggplot2::margin(6, 6, 6, 6))
+    ) +
     ggplot2::labs(title = title)
   if (type %in% c("residual", "fitted")) {
     p <- p + ggplot2::scale_colour_manual(
@@ -192,7 +215,29 @@ plot_meta_reg <- function(object,
   if (is.null(filename)) {
     filename <- file.path(tempdir(), paste0("meta_reg_", type, ".", save_as))
   }
-  ggplot2::ggsave(filename, p, width = width, height = height, dpi = 300)
-  message("Meta-regression plot saved to: ", normalizePath(filename, mustWork = FALSE))
+  ggplot2::ggsave(filename, p, width = width, height = height, dpi = 300, device = .ggsave_device(save_as))
+  .msg("Meta-regression plot saved to: ", normalizePath(filename, mustWork = FALSE))
   invisible(p)
+}
+
+
+# Human-readable coefficient names: metafor's "intrcpt" becomes "Intercept"
+# and a factor level pasted to its moderator ("allocrandom") becomes
+# "alloc: random". Other terms (numeric moderators, interactions) are kept.
+#' @keywords internal
+#' @noRd
+.meta_reg_term_labels <- function(terms, object) {
+  out <- as.character(terms)
+  out[out == "intrcpt"] <- "Intercept"
+  mod_names <- object$moderator_variables %||% character()
+  if (!length(mod_names) && inherits(object$moderators, "formula")) mod_names <- all.vars(object$moderators)
+  data <- object$model_data
+  for (mod in mod_names) {
+    values <- if (is.data.frame(data) && mod %in% names(data)) unique(as.character(data[[mod]])) else character()
+    for (value in values) {
+      hit <- out == paste0(mod, value)
+      out[hit] <- paste0(mod, ": ", value)
+    }
+  }
+  out
 }

@@ -1,8 +1,8 @@
 ---
-title: "Case study: Tuberculosis proportions and meta-regression"
+title: "Proportions and meta-regression"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Case study: Tuberculosis proportions and meta-regression}
+  %\VignetteIndexEntry{Proportions and meta-regression}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -29,9 +29,9 @@ data("dat_bcg", package = "metapropul")
 
 ```{r}
 prop_logit <- meta_prop(
-  dat_bcg, event = "tpos", n = "npos",
-  studylab = "author", subgroup = "alloc",
-  sm = "PLOGIT", model = "random", ci_method = "HK"
+  dat_bcg, tpos, npos,
+  studylab = author, subgroup = alloc,
+  ci_method = "HK"
 )
 summary(prop_logit)
 prop_logit$meta.subgroup.summary
@@ -40,12 +40,14 @@ prop_logit$meta.subgroup.summary
 The Freeman--Tukey option is retained for compatibility, but its
 back-transformation can be difficult to interpret and can behave poorly when
 study sizes differ. It is shown below only as a sensitivity analysis; logit or
-GLMM approaches are generally preferable for the primary analysis.
+GLMM approaches are generally preferable for the primary analysis. metapropul
+uses `meta`'s sample-size-dependent inverse for study, subgroup, and pooled PFT
+results.
 
 ```{r}
 prop_pft <- meta_prop(
-  dat_bcg, "tpos", "npos", studylab = "author",
-  subgroup = "alloc", sm = "PFT", model = "fixed"
+  dat_bcg, tpos, npos, studylab = author,
+  subgroup = alloc, sm = "PFT", model = "fixed"
 )
 summary(prop_pft)
 ```
@@ -132,5 +134,6 @@ reg_interaction <- meta_reg(
   scale = "ablat", min_studies_per_parameter = 2
 )
 summary(reg_interaction)
+reg_interaction$moderator_tests
 diagnose_meta_reg(reg_interaction)$collinearity
 ```

@@ -11,3 +11,16 @@ book/metapropul.rds
 book/libs/
 custom_forest.png
 manual-test-output/
+/doc/
+/Meta/
+README.html
+tools/manual_scripts/manual-test-output/
+tools/manual_scripts/*.html
+site-preview.zip
+._*
+
+# pkgdown site: built by the pkgdown workflow, not kept in the repository
+docs/
+
+# Local development tools and outputs (kept privately, not in the public repository)
+tools/

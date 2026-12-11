@@ -1,8 +1,21 @@
+
+# Show a gt table the way the calling context expects. In the console the
+# table opens in the Viewer and the object is returned invisibly (one display).
+# Inside knitr/Quarto an explicit print() would emit the raw HTML as text, so
+# the object is returned visibly and knitr renders it through knit_print().
+.show_gt <- function(gt_tbl) {
+  if (isTRUE(getOption("knitr.in.progress"))) return(gt_tbl)
+  print(gt_tbl)
+  invisible(gt_tbl)
+}
+
 #' Summary table for meta-analysis results
 #'
 #' Produces a publication-ready table from a supported metapropul
 #' meta-analysis object. Includes study-level
-#' estimates, a pooled row, and a footnote explaining I\eqn{^2}.
+#' estimates, a pooled row, and a footnote explaining I\eqn{^2}. When the
+#' fitted analysis contains subgroups, each study's subgroup membership is
+#' included as a separate column.
 #'
 #' @param meta_result A supported metapropul meta-analysis object.
 #' @param title Optional character string for the table title. No title is
@@ -52,8 +65,7 @@ table_meta <- function(meta_result,
   }
 
   if (identical(save_as, "viewer")) {
-    print(gt_tbl)
-    return(invisible(gt_tbl))
+    return(.show_gt(gt_tbl))
   }
 
   ext <- switch(save_as,
@@ -69,7 +81,7 @@ table_meta <- function(meta_result,
   }
 
   gt::gtsave(gt_tbl, filename = filename)
-  message("Table saved to: ", normalizePath(filename, mustWork = FALSE))
+  .msg("Table saved to: ", normalizePath(filename, mustWork = FALSE))
   invisible(gt_tbl)
 }
 
@@ -79,17 +91,27 @@ table_meta <- function(meta_result,
   pooled <- meta_result$meta.summary
   display <- tibble::tibble(
     Study = c(studies$Study, "Pooled"),
-    `Weight (%)` = c(studies$weight, NA_real_),
+    Subgroup = if (isTRUE(meta_result$subgroup))
+      c(as.character(studies$subgroup), "") else NULL,
+    `Weight (%)` = c(studies$weight, if (all(is.na(studies$weight))) NA_real_ else 100),
     `Estimate [95% CI]` = c(
-      sprintf("%.3f [%.3f, %.3f]", studies$Estimate, studies$lower,
-        studies$upper),
-      sprintf("%.3f [%.3f, %.3f]", pooled$Estimate, pooled$lower,
-        pooled$upper)
+      .fmt_ci(studies$Estimate, studies$lower, studies$upper, digits = 3L),
+      paste0(.fmt_ci(pooled$Estimate, pooled$lower, pooled$upper, digits = 3L),
+        "  (I\u00b2\u00a0=\u00a0", .format_i2(pooled$I2), "%)")
     )
   )
+  effect_label <- if (inherits(meta_result, "meta_cor")) {
+    "Correlation [95% CI]"
+  } else if (inherits(meta_result, "meta_rate")) {
+    paste0("Rate per ", .fmt_scale(meta_result$settings$irscale), " [95% CI]")
+  } else {
+    paste0(meta_result$measure, " [95% CI]")
+  }
   gt::gt(display) |>
     .gt_optional_title(title) |>
+    gt::cols_label(`Estimate [95% CI]` = effect_label) |>
     gt::fmt_number(columns = "Weight (%)", decimals = 1) |>
+    gt::sub_missing(columns = gt::everything(), missing_text = "\u2014") |>
     gt::tab_style(style = gt::cell_text(weight = "bold"),
       locations = gt::cells_body(rows = Study == "Pooled")) |>
     gt::tab_source_note(.i2_footnote)
@@ -97,20 +119,30 @@ table_meta <- function(meta_result,
 
 # -- Shared helpers ------------------------------------------------------------
 
+# I-squared footnote for tables and captions: one sentence, cautionary.
 .i2_footnote <- paste0(
-  "I\u00b2 = proportion of total observed variability attributable to ",
-  "between-study heterogeneity. Not a significance test; magnitude depends ",
-  "on study precision and number of studies."
-)
+  "I\u00b2 = percentage of total variability in the observed effects due to ",
+  "between-study heterogeneity (Higgins & Thompson 2002); the amount of ",
+  "heterogeneity is Tau\u00b2 and the prediction interval.")
+.i2_caveat_short <- .i2_footnote
 
 # Add a heading only when the caller explicitly requests one.
 #' @keywords internal
 .gt_optional_title <- function(table, title = NULL) {
+  table <- table |>
+    gt::tab_style(
+      style = gt::cell_text(weight = "bold"),
+      locations = gt::cells_column_labels()
+    ) |>
+    gt::tab_options(
+      data_row.padding = gt::px(7),
+      column_labels.padding = gt::px(9),
+      table_body.hlines.style = "solid",
+      table_body.hlines.color = "#E5E7EB"
+    )
   if (!is.null(title) && length(title) == 1L && nzchar(title)) {
     gt::tab_header(table, title = title)
-  } else {
-    table
-  }
+  } else table
 }
 
 .pooled_vals <- function(m, model) {
@@ -137,37 +169,42 @@ table_meta <- function(meta_result,
 
   df <- tibble::tibble(
     Study = tbl$Study,
+    Subgroup = if (isTRUE(meta_result$subgroup))
+      as.character(tbl$subgroup) else NULL,
     Events = if (!is.null(m$event.e)) {
       paste0(m$event.e, "/", m$n.e, " vs ", m$event.c, "/", m$n.c)
     } else {
       NA_character_
     },
     `Weight (%)` = round(tbl$weight, 1),
-    `Estimate [95% CI]` = paste0(
-      round(tbl$Estimate, 2), " [",
-      round(tbl$lower, 2), " \u2013 ",
-      round(tbl$upper, 2), "]"
-    )
+    `Estimate [95% CI]` = .fmt_ci(tbl$Estimate, tbl$lower, tbl$upper)
   )
 
   pv <- .pooled_vals(m, meta_result$model)
 
   pooled_row <- tibble::tibble(
     Study = "Pooled",
-    Events = "",
-    `Weight (%)` = NA_real_,
+    Subgroup = if (isTRUE(meta_result$subgroup)) "" else NULL,
+    Events = if (!is.null(m$event.e)) {
+      paste0(sum(m$event.e, na.rm = TRUE), "/", sum(m$n.e, na.rm = TRUE), " vs ",
+        sum(m$event.c, na.rm = TRUE), "/", sum(m$n.c, na.rm = TRUE))
+    } else "",
+    `Weight (%)` = if (all(is.na(tbl$weight))) NA_real_ else 100,
     `Estimate [95% CI]` = paste0(
-      round(exp(pv$est), 2), " [",
-      round(exp(pv$lo), 2), " \u2013 ",
-      round(exp(pv$hi), 2), "]",
+      .fmt_ci(exp(pv$est), exp(pv$lo), exp(pv$hi)),
       "  (I\u00b2\u00a0=\u00a0", .format_i2(m$I2), "%)"
     )
   )
 
-  dplyr::bind_rows(df, pooled_row) |>
+  display <- dplyr::bind_rows(df, pooled_row)
+  if (all(is.na(df$Events))) display$Events <- NULL
+
+  display |>
     gt::gt() |>
     .gt_optional_title(title) |>
     gt::cols_label(`Estimate [95% CI]` = col_label) |>
+    gt::fmt_number(columns = "Weight (%)", decimals = 1) |>
+    gt::sub_missing(columns = gt::everything(), missing_text = "\u2014") |>
     gt::tab_style(
       style = gt::cell_text(weight = "bold"),
       locations = gt::cells_body(rows = Study == "Pooled")
@@ -199,42 +236,45 @@ table_meta <- function(meta_result,
 
   df <- tibble::tibble(
     Study = tbl$Study,
+    Subgroup = if (isTRUE(meta_result$subgroup))
+      as.character(tbl$subgroup) else NULL,
     `Mean (SD)` = if (has_arms) {
       paste0(
-        round(m$mean.e, 2), " (", round(m$sd.e, 2), ") vs ",
-        round(m$mean.c, 2), " (", round(m$sd.c, 2), ")"
+        .fmt_est(m$mean.e), " (", .fmt_est(m$sd.e), ") vs ",
+        .fmt_est(m$mean.c), " (", .fmt_est(m$sd.c), ")"
       )
     } else {
       NA_character_
     },
     Total = if (has_n) m$n.e + m$n.c else NA_real_,
     `Weight (%)` = round(tbl$weight, 1),
-    `Estimate [95% CI]` = paste0(
-      round(tbl$Estimate, 2), " [",
-      round(tbl$lower, 2), " \u2013 ",
-      round(tbl$upper, 2), "]"
-    )
+    `Estimate [95% CI]` = .fmt_ci(tbl$Estimate, tbl$lower, tbl$upper)
   )
 
   pv <- .pooled_vals(m, meta_result$model)
 
   pooled_row <- tibble::tibble(
     Study = "Pooled",
+    Subgroup = if (isTRUE(meta_result$subgroup)) "" else NULL,
     `Mean (SD)` = "",
-    Total = NA_real_,
-    `Weight (%)` = NA_real_,
+    Total = if (has_n) sum(m$n.e + m$n.c, na.rm = TRUE) else NA_real_,
+    `Weight (%)` = if (all(is.na(tbl$weight))) NA_real_ else 100,
     `Estimate [95% CI]` = paste0(
-      round(pv$est, 2), " [",
-      round(pv$lo, 2), " \u2013 ",
-      round(pv$hi, 2), "]",
+      .fmt_ci(pv$est, pv$lo, pv$hi),
       "  (I\u00b2\u00a0=\u00a0", .format_i2(m$I2), "%)"
     )
   )
 
-  dplyr::bind_rows(df, pooled_row) |>
+  display <- dplyr::bind_rows(df, pooled_row)
+  if (!has_arms) display$`Mean (SD)` <- NULL
+  if (!has_n) display$Total <- NULL
+
+  display |>
     gt::gt() |>
     .gt_optional_title(title) |>
     gt::cols_label(`Estimate [95% CI]` = col_label) |>
+    gt::fmt_number(columns = "Weight (%)", decimals = 1) |>
+    gt::sub_missing(columns = gt::everything(), missing_text = "\u2014") |>
     gt::tab_style(
       style = gt::cell_text(weight = "bold"),
       locations = gt::cells_body(rows = Study == "Pooled")
@@ -258,25 +298,22 @@ table_meta <- function(meta_result,
 
   df <- tibble::tibble(
     Study = tbl$Study,
+    Subgroup = if (isTRUE(meta_result$subgroup))
+      as.character(tbl$subgroup) else NULL,
     Events = m$event,
     Total = m$n,
     `Weight (%)` = round(tbl$weight, 1),
-    `Proportion [95% CI]` = paste0(
-      round(tbl$Proportion, 1), "% [",
-      round(tbl$lower, 1), " \u2013 ",
-      round(tbl$upper, 1), "]"
-    )
+    `Proportion [95% CI]` = .fmt_ci(tbl$Proportion, tbl$lower, tbl$upper, digits = 1L, suffix = "%")
   )
 
   pooled_row <- tibble::tibble(
     Study = "Pooled",
-    Events = NA_real_,
-    Total = NA_real_,
-    `Weight (%)` = NA_real_,
+    Subgroup = if (isTRUE(meta_result$subgroup)) "" else NULL,
+    Events = sum(m$event, na.rm = TRUE),
+    Total = sum(m$n, na.rm = TRUE),
+    `Weight (%)` = if (all(is.na(tbl$weight))) NA_real_ else 100,
     `Proportion [95% CI]` = paste0(
-      round(s$Estimate, 1), "% [",
-      round(s$lower, 1), " \u2013 ",
-      round(s$upper, 1), "]",
+      .fmt_ci(s$Estimate, s$lower, s$upper, digits = 1L, suffix = "%"),
       "  (I\u00b2\u00a0=\u00a0", .format_i2(s$I2), "%)"
     )
   )
@@ -284,6 +321,8 @@ table_meta <- function(meta_result,
   dplyr::bind_rows(df, pooled_row) |>
     gt::gt() |>
     .gt_optional_title(title) |>
+    gt::fmt_number(columns = "Weight (%)", decimals = 1) |>
+    gt::sub_missing(columns = gt::everything(), missing_text = "\u2014") |>
     gt::tab_style(
       style = gt::cell_text(weight = "bold"),
       locations = gt::cells_body(rows = Study == "Pooled")

@@ -8,7 +8,7 @@ meta_reg(
   meta_object,
   data,
   moderators,
-  studylab,
+  studylab = NULL,
   reference_levels = NULL,
   center = NULL,
   scale = NULL,
@@ -26,20 +26,22 @@ meta_reg(
 \item{moderators}{A formula specifying the moderators
 (e.g. \code{~ age + region}).}
 
-\item{studylab}{Character string naming the study label column in
-\code{data}. This is required so studies are matched safely by
-label.}
+\item{studylab}{The study-label column in \code{data}, unquoted or as a
+string. Defaults to the column the model was fitted with, so it is only
+needed when \code{data} names it differently. Studies are matched by
+label, never by row order.}
 
 \item{reference_levels}{Optional named character vector or named list mapping
 categorical moderators to their desired reference levels, for example
 \code{c(region = "Europe")}.}
 
 \item{center}{Optional character vector naming numeric moderators to
-mean-center before fitting.}
+mean-center before fitting, or \code{TRUE} for every numeric moderator.}
 
 \item{scale}{Optional character vector naming numeric moderators to
-standardise to mean zero and unit standard deviation. A variable cannot be
-listed in both \code{center} and \code{scale}.}
+standardise to mean zero and unit standard deviation, or \code{TRUE} for
+every numeric moderator. A variable cannot be listed in both
+\code{center} and \code{scale} (scaling already centres it).}
 
 \item{test}{Inference method passed to \code{metafor::rma()}: \code{"z"}
 (default) or \code{"knha"} for Knapp--Hartung adjustment.}
@@ -53,8 +55,9 @@ number of included studies per fitted coefficient is small. Default 10.}
 }
 \value{
 An object of class \code{"meta_reg"} containing the fitted
-\code{metafor::rma} model, coefficient table, heterogeneity summary,
-R-squared analog, excluded study labels, measure metadata, and call.
+\code{metafor::rma} model, coefficient table, omnibus and term-level
+moderator tests, heterogeneity summary, R-squared analog, excluded study
+labels, preprocessing metadata, measure metadata, and call.
 }
 \description{
 Performs meta-regression on a fitted \code{meta_ratio()},
@@ -82,6 +85,15 @@ primary meta-analysis. A study-label column is required and must match the
 fitted studies. Continuous moderators must be numeric; categorical
 moderators may be character or factor. Subgroup analysis is not required
 to fit meta-regression.
+}
+
+\section{Column names}{
+
+Every argument that names a column of the data may be given unquoted or as
+a string: \code{studylab = author} and \code{studylab = "author"} are the same. A
+variable that holds a column name (\verb{col <- "author"; studylab = col}) also
+works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
 }
 
 \examples{

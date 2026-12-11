@@ -4,10 +4,9 @@
 #' its influence on the pooled estimate (y-axis). Studies exceeding a threshold
 #' on either axis are labelled automatically to reduce overplotting.
 #'
-#' @param object A \code{meta_prop}, \code{meta_ratio}, or \code{meta_mean}
-#'   object.
-#' @param title Optional character string for the plot title. If \code{NULL}
-#'   (default), \code{"Baujat Plot"} is used. Set to \code{""} to suppress.
+#' @param object A fitted metapropul meta-analysis object.
+#' @param title Optional character string for the plot title. No title is drawn
+#'   when \code{NULL} (default).
 #' @param save_as One of \code{"viewer"} (default), \code{"pdf"},
 #'   \code{"png"}, or \code{"tiff"}.
 #' @param filename Optional file name for export.
@@ -16,6 +15,9 @@
 #' @param label_threshold Numeric. A study is labelled if its x or y value
 #'   exceeds \code{mean + label_threshold * sd} on that axis. Default
 #'   \code{1.0}; increase for fewer labels.
+#' @param pooled Pooling model used to calculate influence: \code{"auto"}
+#'   follows the fitted metapropul model, while \code{"common"} and
+#'   \code{"random"} request that model explicitly.
 #' @param ... Currently unused; reserved for future arguments.
 #'
 #' @return Invisibly returns a data frame with columns \code{studlab},
@@ -43,11 +45,14 @@ plot_baujat <- function(object,
                         width = 10,
                         height = 8,
                         label_threshold = 1.0,
+                        pooled = c("auto", "common", "random"),
                         ...) {
   save_as <- match.arg(save_as)
+  pooled <- match.arg(pooled)
 
-  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean"))) {
-    stop("Only supports meta_prop, meta_ratio, or meta_mean objects.",
+  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean",
+      "meta_generic", "meta_cor", "meta_rate"))) {
+    stop("Only supports fitted metapropul meta-analysis objects.",
       call. = FALSE
     )
   }
@@ -57,18 +62,28 @@ plot_baujat <- function(object,
     stop("object$meta must be of class 'meta'.", call. = FALSE)
   }
 
-  infl <- tryCatch(
-    meta::metainf(m, pooled = "random"),
+  pooled_used <- if (identical(pooled, "auto")) {
+    if (identical(object$model, "fixed") || (!isTRUE(m$random) && isTRUE(m$common))) {
+      "common"
+    } else {
+      "random"
+    }
+  } else {
+    pooled
+  }
+
+  # Baujat statistics are computed here (same definitions as meta::baujat(),
+  # which always draws its own plot and would add a stray figure).
+  baujat_data <- tryCatch(
+    .baujat_stats(m, pooled_used),
     error = function(e) {
-      stop("Could not compute leave-one-out estimates: ", e$message, call. = FALSE)
+      stop("Could not compute Baujat statistics: ", e$message, call. = FALSE)
     }
   )
 
   k <- length(m$studlab)
-  loo_estimates <- infl$TE[2:(k + 1L)]
-
-  x_vals <- m$w.random * (m$TE - m$TE.random)^2
-  y_vals <- (m$TE.random - loo_estimates)^2
+  x_vals <- baujat_data$x
+  y_vals <- baujat_data$y
 
   het_thresh <- mean(x_vals, na.rm = TRUE) +
     label_threshold * stats::sd(x_vals, na.rm = TRUE)
@@ -89,7 +104,7 @@ plot_baujat <- function(object,
       ))
     }
     if (save_as == "pdf") {
-      grDevices::pdf(filename, width = width, height = height)
+      .open_pdf_device(filename, width = width, height = height)
     } else if (save_as == "png") {
       grDevices::png(filename,
         width = width, height = height,
@@ -115,6 +130,16 @@ plot_baujat <- function(object,
 
   plot_title <- title
 
+  y_ticks <- pretty(range(y_vals, finite = TRUE))
+  y_labels <- format(y_ticks, scientific = FALSE)
+  max_nchar <- max(nchar(y_labels))
+  left_mar <- max(5.5, 3.5 + max_nchar * 0.25)
+  old_par <- graphics::par(mar = c(5.5, left_mar, 2.5, 4.5) + 0.1,
+    xpd = NA)
+  on.exit(graphics::par(old_par), add = TRUE)
+  x_pad <- max(diff(range(x_vals, finite = TRUE)) * 0.12, .Machine$double.eps)
+  y_pad <- max(diff(range(y_vals, finite = TRUE)) * 0.12, .Machine$double.eps)
+
   graphics::plot(
     x_vals, y_vals,
     pch = 19,
@@ -123,6 +148,8 @@ plot_baujat <- function(object,
     xlab = "Contribution to overall heterogeneity",
     ylab = "Influence on overall result",
     main = plot_title,
+    xlim = range(x_vals, finite = TRUE) + c(-x_pad, x_pad),
+    ylim = range(y_vals, finite = TRUE) + c(-y_pad, y_pad),
     las = 1,
     yaxt = "n",
     panel.first = graphics::grid(
@@ -133,10 +160,6 @@ plot_baujat <- function(object,
 
   y_ticks <- graphics::axTicks(2)
   y_labels <- format(y_ticks, scientific = FALSE)
-  max_nchar <- max(nchar(y_labels))
-  left_mar <- max(4.5, 3 + max_nchar * 0.25)
-  op_mar <- graphics::par(mar = c(5, left_mar, 4, 2) + 0.1)
-  on.exit(graphics::par(op_mar), add = TRUE)
   graphics::axis(2, at = y_ticks, labels = y_labels, las = 1)
 
   graphics::abline(
@@ -146,28 +169,66 @@ plot_baujat <- function(object,
   )
 
   if (any(label_vec, na.rm = TRUE)) {
+    # Place each label on the side that points away from the cloud of
+    # unlabelled studies: above when the study is influential (high y),
+    # otherwise to the right, or to the left when it sits near the right
+    # edge of the plotting region. This keeps labels off neighbouring points.
+    lx <- x_vals[label_vec]
+    ly <- y_vals[label_vec]
+    usr <- graphics::par("usr")
+    near_right <- lx > usr[1L] + 0.85 * (usr[2L] - usr[1L])
+    pos <- ifelse(ly > inf_thresh, 3L, ifelse(near_right, 2L, 4L))
     graphics::text(
-      x      = x_vals[label_vec],
-      y      = y_vals[label_vec],
+      x      = lx,
+      y      = ly,
       labels = m$studlab[label_vec],
-      pos    = 4,
+      pos    = pos,
       cex    = 0.75,
-      offset = 0.4
+      offset = 0.4,
+      xpd    = NA
     )
   }
 
   if (save_as != "viewer") {
-    message(sprintf(
+    .msg(sprintf(
       "Baujat plot saved to: %s",
       normalizePath(filename, mustWork = FALSE)
     ))
   } else {
-    message("Baujat plot displayed in Viewer. Use save_as = 'pdf', 'png', or 'tiff' to export.")
+    .msg("Baujat plot displayed in Viewer. Use save_as = 'pdf', 'png', or 'tiff' to export.")
   }
 
-  invisible(data.frame(
+  result <- data.frame(
     studlab          = m$studlab,
     het_contribution = x_vals,
     influence        = y_vals
-  ))
+  )
+  attr(result, "pooled") <- pooled_used
+  invisible(result)
+}
+
+
+# Baujat (1992) statistics for a fitted meta object, as in meta::baujat():
+# x = squared standardised deviation of each study from the pooled estimate
+# (its contribution to Q); y = squared standardised change in the pooled
+# estimate when the study is left out (its influence).
+.baujat_stats <- function(m, pooled = c("random", "common")) {
+  pooled <- match.arg(pooled)
+  k <- length(m$TE)
+  pooled_te <- if (identical(pooled, "common")) {
+    m$TE.common %||% m$TE.fixed
+  } else {
+    m$TE.random
+  }
+  pooled_te <- pooled_te[[1L]]
+  inf <- meta::metainf(m, pooled = pooled)
+  te_inf <- inf$TE[seq_len(k)]
+  se_inf <- inf$seTE[seq_len(k)]
+  x <- (m$TE - pooled_te)^2 / m$seTE^2
+  if (!is.null(m$exclude)) x[m$exclude] <- NA_real_
+  y <- (te_inf - pooled_te)^2 / se_inf^2
+  res <- data.frame(studlab = m$studlab, x = as.numeric(x), y = as.numeric(y),
+    stringsAsFactors = FALSE)
+  attr(res, "pooled") <- pooled
+  res
 }

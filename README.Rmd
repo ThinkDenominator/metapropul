@@ -9,104 +9,111 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.path = "man/figures/README-",
-  out.width = "100%"
+  out.width = "100%",
+  dpi = 150,
+  message = FALSE,
+  warning = FALSE
 )
 ```
 
-# metapropul
+# metapropul <img src="man/figures/logo.png" align="right" height="138" alt="metapropul logo" />
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/drrubesh/metapropul/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/drrubesh/metapropul/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://github.com/drrubesh/metapropul/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/drrubesh/metapropul/actions/workflows/pkgdown.yaml)
 <!-- badges: end -->
 
-`metapropul` is a practical toolkit for meta-analysis in systematic reviews.
-It provides a consistent workflow for ratio measures, continuous outcomes,
-single proportions, subgroup analysis, meta-regression, influence diagnostics,
-publication-bias assessment, risk-of-bias figures, and non-pooling umbrella
-reviews.
+**Meta-analysis from study data to publication-ready outputs, in one consistent workflow.**
 
-## Installation
+One function fits the model. The same fitted object gives you the forest plot,
+the results table, subgroups, meta-regression, influence and cumulative
+analyses, publication-bias diagnostics and risk-of-bias figures. Every number
+comes from the established engines (`meta`, `metafor`, `metasens`); metapropul
+adds the workflow, the checks and the reporting. If you would rather not write
+code, the same functions sit behind a point-and-click app that writes the R
+code for you.
 
-Install the development version from GitHub:
+## Install
 
 ``` r
 # install.packages("pak")
 pak::pak("drrubesh/metapropul")
 ```
 
-## Graphical interface
+## Two minutes, one dataset
 
-Users who prefer a point-and-click workflow can launch the optional Shiny
-interface. It supports CSV and Excel upload, bundled examples, all six core analysis
-families, subgroup analysis, model controls, forest plots, tables, diagnostics,
-downloads, and an equivalent reproducible R call. A guided, numbered workflow
-keeps every stage visible in sequence and includes controls to start over or
-close the local application. Every analytical figure can be downloaded as PDF,
-PNG, SVG, or TIFF, and every result table as Word, CSV, or PDF.
-Publication-bias assessment can display one selected method or all four methods
-in a 2-by-2 panel.
+Thirteen BCG vaccination trials (Colditz et al. 1994), odds ratio of
+tuberculosis, random effects with the Knapp–Hartung interval:
 
-The Risk of bias workspace can also combine the current meta-analysis with an
-uploaded ROB assessment in one aligned forest-and-traffic-light figure. Study
-labels are checked before plotting to prevent judgements being assigned to the
-wrong estimates.
-
-See [Preparing CSV and Excel data](articles/input-data-formats.html) for the
-required columns and scales for every analysis family. The GUI displays the
-same context-sensitive guidance and provides a CSV template for the selected
-input format. Subgroup analysis is never preselected: the GUI starts at
-**None**, even when a bundled or uploaded dataset contains a subgroup column.
-
-``` r
-install.packages(c("shiny", "bslib", "readxl")) # once, if needed
-metapropul::metapropul_app()
-```
-
-Plot titles remain blank unless the user enters one.
-
-## Quick example
-
-```{r example, message=FALSE}
+```{r fit}
 library(metapropul)
-data("dat_bcg", package = "metapropul")
 
-dat_bcg$ncon <- dat_bcg$cpos + dat_bcg$cneg
-
-fit <- meta_ratio(
-  dat_bcg,
-  event.e = "tpos", n.e = "npos",
-  event.c = "cpos", n.c = "ncon",
-  studylab = "author", subgroup = "alloc",
-  measure = "OR", model = "random"
-)
-
+dat_bcg$ncon <- dat_bcg$cpos + dat_bcg$cneg     # control totals
+fit <- meta_ratio(dat_bcg, tpos, npos, cpos, ncon, studylab = author)
 summary(fit)
 ```
 
-Create publication-oriented outputs with the same fitted object:
+The summary reports the pooled estimate, its confidence interval, the
+prediction interval, Q, I² and τ², then the facts about *this* fit — the
+scale, the CI method, any zero-cell correction, any rows excluded and why — and
+nothing else.
 
-```{r forest, eval=FALSE}
+```{r forest, fig.width = 10, fig.height = 6.5}
 forest_meta(fit)
-table_meta(fit)
-plot_baujat(fit)
-publication_bias(fit, plot_method = "original")
 ```
 
-## Analysis families
+The plot is sized for the number of studies and exports to PDF, PNG or TIFF
+with `save_as =`. Every part of it is one plain argument:
+`forest_meta(fit, study = "Trial", experimental = "BCG", control = "No BCG",
+weight = FALSE, colour = "black", sort = "effect")`; `forest_meta(fit, rob = rob)`
+adds risk-of-bias judgements beside it, with the tool named in the heading and
+the domains and symbols explained under the plot.
 
-- `meta_ratio()` analyses odds ratios, risk ratios, and pre-computed hazard ratios.
-- `meta_mean()` analyses mean differences and standardised mean differences.
-- `meta_prop()` analyses single proportions using logit or Freeman--Tukey transformations.
-- `meta_generic()` pools estimates supplied with standard errors, variances, or
-  confidence intervals.
-- `meta_cor()` pools correlations using Fisher's z transformation.
-- `meta_rate()` pools incidence rates from events and person-time.
-- `meta_reg()` supports continuous and categorical moderators, interactions,
-  Knapp--Hartung inference, predictions, and diagnostics.
-- `umbrella_review()` organises reported review-level results without calculating
-  a new pooled estimate across meta-analyses.
+```{r table, eval = FALSE}
+table_meta(fit)                 # gt table: study rows, pooled row, Word/PDF export
+```
 
-The package includes a getting-started vignette, worked case studies, and a
-complete function reference. Run `browseVignettes("metapropul")` after
-installation or use the Articles and Reference sections of the pkgdown site.
+```{r subgroup}
+sub <- meta_ratio(dat_bcg, tpos, npos, cpos, ncon, studylab = author, subgroup = alloc)
+table_subgroups(sub)
+```
+
+```{r bias, fig.width = 9, fig.height = 7}
+publication_bias(fit, funnel = "contour")
+```
+
+Asymmetry tests, trim-and-fill and limit meta-analysis are reported as what
+they test or estimate — never as "publication bias present".
+
+## What is covered
+
+| You have | Use | Also available |
+|---|---|---|
+| Events and totals in two groups, or OR/RR/HR with CIs | `meta_ratio()` | zero-cell handling, subgroups, HK and ad hoc corrections |
+| Means, SDs and n per group, or MD/SMD with CIs | `meta_mean()` | MD and SMD, subgroups |
+| Events and sample sizes (single arm) | `meta_prop()` | logit or Freeman–Tukey, GLMM, subgroups |
+| Any estimate with SE, variance or CI | `meta_generic()` | log or identity scale |
+| Correlations and n | `meta_cor()` | Fisher's z |
+| Events and person-time | `meta_rate()` | rate per chosen unit |
+| Study-level moderators | `meta_reg()` | predictions, diagnostics, bubble plots |
+| Reviewer judgements (RoB 2, ROBINS-I, QUADAS-2, NOS, custom) | `plot_rob()`, `forest_meta(rob = )` | validation, summary figures |
+| Several published meta-analyses of the same question | `umbrella_review()` | credibility classes, GRADE, overlap (CCA), review quality |
+
+Every model object works with `forest_meta()`, `table_meta()`,
+`forest_influence()`, `forest_cumulative()`, `plot_heterogeneity()`,
+`plot_baujat()`, `publication_bias()` and `doi_plot()`.
+
+## Learn more
+
+The vignettes are installed with the package and listed by
+`browseVignettes("metapropul")`:
+
+- `vignette("metapropul-intro")` — a five-minute tour
+- `vignette("input-data-formats")` — preparing CSV and Excel data
+- `vignette("case-ratio-bcg")`, `vignette("case-proportion-regression")`,
+  `vignette("case-mean-appraisal")`, `vignette("case-additional-models")` —
+  worked reviews of binary, proportion, continuous and other outcomes
+- `vignette("umbrella-reviews")` — umbrella reviews
+
+metapropul is a [Think Denominator](https://thinkdenominator.com) package.
+Please report problems at <https://github.com/drrubesh/metapropul/issues>.

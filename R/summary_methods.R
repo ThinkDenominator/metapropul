@@ -17,19 +17,24 @@
 }
 
 #' @keywords internal
-.print_subgroup_summary <- function(x) {
+.print_subgroup_summary <- function(x, percent = FALSE) {
   if (is.null(x) || nrow(x) == 0) {
     return(invisible(NULL))
   }
 
   for (i in seq_len(nrow(x))) {
-    cat(sprintf(
-      "%s: %.2f (95%% CI: %.2f, %.2f)",
-      x$Subgroup[i],
-      x$Estimate[i],
-      x$lower[i],
-      x$upper[i]
-    ))
+    k_text <- if ("k" %in% names(x) && !is.na(x$k[i])) sprintf(" (k = %d)", as.integer(x$k[i])) else ""
+    if (isTRUE(percent)) {
+      cat(sprintf(
+        "%s%s: %.1f%% (95%% CI: %.1f%%, %.1f%%)",
+        x$Subgroup[i], k_text, x$Estimate[i], x$lower[i], x$upper[i]
+      ))
+    } else {
+      cat(sprintf(
+        "%s%s: %.2f (95%% CI: %.2f, %.2f)",
+        x$Subgroup[i], k_text, x$Estimate[i], x$lower[i], x$upper[i]
+      ))
+    }
 
     if ("Tau2" %in% names(x) && !is.na(x$Tau2[i])) {
       cat(sprintf(", Tau\u00b2 = %.4f", x$Tau2[i]))
@@ -37,6 +42,17 @@
 
     if ("I2" %in% names(x) && !is.na(x$I2[i])) {
       cat(sprintf(", I\u00b2 = %.1f%%", x$I2[i]))
+    }
+
+    if (all(c("pred.lower", "pred.upper") %in% names(x)) &&
+        is.finite(x$pred.lower[i]) && is.finite(x$pred.upper[i])) {
+      if (isTRUE(percent)) {
+        cat(sprintf(", 95%% PI: %.1f%% to %.1f%%",
+          x$pred.lower[i], x$pred.upper[i]))
+      } else {
+        cat(sprintf(", 95%% PI: %.2f to %.2f",
+          x$pred.lower[i], x$pred.upper[i]))
+      }
     }
 
     cat("\n")
@@ -48,7 +64,7 @@
 #' @keywords internal
 .summary_meta_generic <- function(
   object,
-  type = c("ratio", "prop", "mean"),
+  type = c("ratio", "prop", "mean", "additional"),
   ...
 ) {
   type <- match.arg(type)
@@ -174,28 +190,65 @@
       pi_low <- NA_real_
       pi_high <- NA_real_
     }
-
-    if (is_ratio) {
-      est <- exp(est)
-      lci <- exp(lci)
-      uci <- exp(uci)
-      pi_low <- if (!is.na(pi_low)) exp(pi_low) else NA_real_
-      pi_high <- if (!is.na(pi_high)) exp(pi_high) else NA_real_
+    pi_low <- if (length(pi_low) && is.finite(pi_low[[1L]])) {
+      pi_low[[1L]]
+    } else {
+      NA_real_
+    }
+    pi_high <- if (length(pi_high) && is.finite(pi_high[[1L]])) {
+      pi_high[[1L]]
+    } else {
+      NA_real_
     }
 
+    transform <- if (is_ratio) {
+      exp
+    } else if (inherits(object, "meta_cor")) {
+      tanh
+    } else if (inherits(object, "meta_rate")) {
+      function(value) exp(value) * object$settings$irscale
+    } else if (inherits(object, "meta_generic") &&
+      identical(object$settings$backtransform, "exp")) {
+      exp
+    } else {
+      identity
+    }
+
+    if (!identical(transform, identity)) {
+      est <- transform(est)
+      lci <- transform(lci)
+      uci <- transform(uci)
+      pi_low <- if (!is.na(pi_low)) transform(pi_low) else NA_real_
+      pi_high <- if (!is.na(pi_high)) transform(pi_high) else NA_real_
+    }
+
+    # Two decimals would print a small incidence rate (per person-year) as
+    # 0.00; fall back to three significant figures when the estimate is tiny.
+    # The three-significant-figure fallback is for tiny estimates on an open
+    # scale (rates per person-year, small ratios). Correlations and mean
+    # differences keep two decimals so that both ends of an interval print
+    # alike (-0.02 - 0.60, not -0.0163 - 0.60).
+    small_ok <- !inherits(object, c("meta_cor", "meta_mean")) &&
+      !(inherits(object, "meta_generic") && identical(transform, identity))
+    fmt <- function(x) if (small_ok && is.finite(x) && x != 0 && abs(x) < 0.05) formatC(x, digits = 3, format = "g") else sprintf("%.2f", x)
     cat(sprintf(
-      "Pooled %s = %.2f (95%% CI: %.2f, %.2f)\n",
-      measure, est, lci, uci
+      "Pooled %s = %s (95%% CI: %s, %s)\n",
+      measure, fmt(est), fmt(lci), fmt(uci)
     ))
 
     if (!is.na(pi_low) && !is.na(pi_high)) {
       cat(sprintf(
-        "Prediction interval: %.2f \u2013 %.2f\n",
-        pi_low, pi_high
+        "Prediction interval: %s \u2013 %s\n",
+        fmt(pi_low), fmt(pi_high)
       ))
     }
 
-    cat(sprintf("p-value %s\n", .fmt_pval(pval)))
+    # A p-value tests effect = null; it is meaningful for comparative effects
+    # and correlations, not for a pooled rate (and is not shown for pooled
+    # proportions). Never print "p-value NA".
+    if (!inherits(object, "meta_rate") && !is.null(pval) && !is.na(pval)) {
+      cat(sprintf("p-value %s\n", .fmt_pval(pval)))
+    }
 
     Q_val <- meta_result$Q
     df_val <- meta_result$df.Q
@@ -216,13 +269,15 @@
     .cat_section("Subgroup results")
 
     if (!is.null(object$meta.subgroup.summary)) {
-      .print_subgroup_summary(object$meta.subgroup.summary)
-
-      if ("I2" %in% names(object$meta.subgroup.summary)) {
-        i2_tmp <- object$meta.subgroup.summary$I2
-        if (length(i2_tmp) > 0 && any(!is.na(i2_tmp))) {
-          i2_val <- max(i2_tmp, na.rm = TRUE)
-        }
+      .print_subgroup_summary(object$meta.subgroup.summary,
+        percent = identical(type, "prop"))
+      if (identical(object$ci_method, "HK") &&
+          any(object$meta.subgroup.summary$k < 3L)) {
+        .cat_note(
+          "Caution: Knapp-Hartung inference in subgroup(s) with fewer than ",
+          "3 studies can be extremely imprecise; interpret those confidence ",
+          "intervals and heterogeneity estimates cautiously."
+        )
       }
     }
 
@@ -275,60 +330,68 @@
       "confidence interval and prediction interval."
     )
   } else {
-    if (identical(measure, "OR")) {
-      .cat_note(
-        "- Pooled OR < 1 indicates lower odds in the experimental group."
-      )
-    } else if (identical(measure, "RR")) {
-      .cat_note(
-        "- Pooled RR < 1 indicates lower risk in the experimental group."
-      )
-    } else if (identical(measure, "HR")) {
-      .cat_note(
-        "- Pooled HR < 1 indicates lower hazard in the experimental group."
-      )
+    if (measure %in% c("OR", "RR", "HR")) {
+      quantity <- switch(measure, OR = "odds", RR = "risk", HR = "hazard")
+      direction <- if (is.finite(est) && est < 1) {
+        sprintf("- Pooled %s < 1: lower %s in the experimental group.", measure, quantity)
+      } else if (is.finite(est) && est > 1) {
+        sprintf("- Pooled %s > 1: higher %s in the experimental group.", measure, quantity)
+      } else {
+        sprintf("- Pooled %s = 1: no difference in %s between the groups.", measure, quantity)
+      }
+      .cat_note(direction)
+      # Zero cells: say what was done to them, since the correction changes
+      # the estimate of the affected studies and the pooled result.
+      if (!is.null(meta_result$event.e)) {
+        double_zero <- meta_result$event.e == 0 & meta_result$event.c == 0
+        zero_any <- (meta_result$event.e == 0 | meta_result$event.c == 0 |
+          meta_result$event.e == meta_result$n.e | meta_result$event.c == meta_result$n.c) & !double_zero
+        n_zero <- sum(zero_any, na.rm = TRUE)
+        k_all <- meta_result$k.all %||% meta_result$k
+        if (n_zero > 0L) {
+          incr <- meta_result$incr %||% 0.5
+          scope <- switch(as.character(meta_result$method.incr %||% "only0"),
+            only0 = "to the zero cells of those studies",
+            if0all = "to every cell of those studies",
+            all = "to every cell of every study", "")
+          .cat_note(sprintf(
+            "- %d stud%s %s zero events in one arm (or all events in one arm): a continuity correction of %s was added %s before pooling (incr = %s, method_incr = \"%s\").",
+            n_zero, if (n_zero == 1L) "y" else "ies", if (n_zero == 1L) "has" else "have",
+            format(incr), scope, format(incr), as.character(meta_result$method.incr %||% "only0")))
+        }
+        if (is.numeric(k_all) && k_all > meta_result$k) {
+          .cat_note(sprintf(
+            "- %d stud%s with zero events in both arms carr%s no information about the %s and %s excluded from the pooled estimate (k = %d of %d). Use allstudies = TRUE to keep them with the continuity correction.",
+            k_all - meta_result$k, if (k_all - meta_result$k == 1L) "y" else "ies",
+            if (k_all - meta_result$k == 1L) "ies" else "y", measure,
+            if (k_all - meta_result$k == 1L) "was" else "were", meta_result$k, k_all))
+        }
+      }
+    } else if (inherits(object, "meta_cor")) {
+      .cat_note(paste(
+        "- Correlations were pooled on Fisher's z scale and are",
+        "displayed on the correlation scale."
+      ))
+    } else if (inherits(object, "meta_rate")) {
+      .cat_note(sprintf("- Incidence rates are displayed per %s %s.",
+        .fmt_scale(object$settings$irscale), object$settings$irunit))
+    } else if (inherits(object, "meta_generic")) {
+      .cat_note(sprintf("- Generic effects use %s back-transformation.",
+        object$settings$backtransform))
     } else {
       .cat_note(sprintf("- Continuous outcomes pooled as %s.", measure))
     }
   }
 
-  .cat_note(
-    "- I\u00b2 quantifies the proportion of total observed variability ",
-    "attributable to between-study heterogeneity rather than ",
-    "sampling error."
-  )
-  .cat_note(
-    "- However, I\u00b2 increases with study precision and may ",
-    "approach 100% even when Tau\u00b2 remains unchanged."
-  )
-  .cat_note(
-    "- Therefore, I\u00b2 should not be used alone to judge ",
-    "heterogeneity or decide whether studies should be pooled."
-  )
-  .cat_note(
-    "- Tau\u00b2 represents the variance of true effects across ",
-    "studies and is generally more informative than I\u00b2 for ",
-    "judging the magnitude of heterogeneity."
-  )
-
-  if (!is.na(i2_val) && i2_val >= 75) {
-    .cat_note(
-      "- High I\u00b2 observed. Interpret cautiously because I\u00b2 ",
-      "may be inflated in large or highly precise studies."
-    )
-  }
-
   if (identical(model, "random")) {
-    .cat_note(
-      "- The prediction interval shows the range of effects expected ",
-      "in a new study and helps assess clinical relevance."
-    )
-
     if (!is.null(object$ci_method)) {
+      hk_adhoc <- object$settings$hk_adhoc
       .cat_note(
         sprintf(
-          "- Confidence interval method for random-effects model: %s.",
-          object$ci_method
+          "- Confidence interval method for random-effects model: %s%s.",
+          object$ci_method,
+          if (identical(object$ci_method, "HK") && !is.null(hk_adhoc) && !identical(hk_adhoc, "none"))
+            sprintf(" with the '%s' ad hoc variance correction", hk_adhoc) else ""
         )
       )
     }
@@ -340,27 +403,66 @@
   }
 
   if (isTRUE(object$subgroup)) {
-    .cat_note(
-      "- The subgroup-difference test assesses whether pooled effects ",
-      "differ between subgroup levels; a non-significant result does ",
-      "not prove the subgroups are equivalent."
-    )
-    .cat_note(
-      "- Subgroup-specific prediction intervals are not shown in this ",
-      "summary."
-    )
+    sub_tbl <- object$meta.subgroup.summary
+    has_sub_pi <- is.data.frame(sub_tbl) && all(c("pred.lower", "pred.upper") %in% names(sub_tbl)) &&
+      any(is.finite(sub_tbl$pred.lower) & is.finite(sub_tbl$pred.upper))
+    if (has_sub_pi) {
+      few <- is.data.frame(sub_tbl) && any(sub_tbl$k < 3L, na.rm = TRUE)
+      .cat_note(
+        "- Subgroup prediction intervals are shown for subgroups with at ",
+        "least three studies",
+        if (few) "; they are not reported for subgroups with fewer." else "."
+      )
+    } else {
+      .cat_note(
+        "- Subgroup-specific prediction intervals are not shown in this ",
+        "summary."
+      )
+    }
   }
 
-  .cat_note(
-    "- Decisions to pool studies should be based on clinical ",
-    "relevance, not solely on statistical heterogeneity."
-  )
+  # Data-handling alerts: anything that changed which rows or labels were
+  # analysed is repeated here, so it is not lost once the fit-time warning
+  # has scrolled away.
+  excl <- object$exclusion_log
+  if (is.data.frame(excl) && nrow(excl) > 0L) {
+    reasons <- unique(as.character(excl$Reason))
+    .cat_note(sprintf(
+      "- ALERT: %d row%s excluded before pooling (%s). See object$exclusion_log.",
+      nrow(excl), if (nrow(excl) == 1L) "" else "s",
+      paste(reasons, collapse = "; ")))
+  }
+  audit <- object$label_audit
+  if (is.data.frame(audit) && nrow(audit) > 0L) {
+    originals <- unique(as.character(audit$OriginalStudy %||% audit$Original %||% audit[[1L]]))
+    .cat_note(sprintf(
+      "- ALERT: duplicate study label%s made unique by adding (2), (3), ...: %s.",
+      if (length(originals) == 1L) "" else "s", paste(originals, collapse = ", ")))
+  }
+  if (identical(model, "random") && is.numeric(meta_result$k) && meta_result$k < 5L) {
+    .cat_note(sprintf(
+      "- ALERT: only %d studies: Tau\u00b2 and the prediction interval are imprecise with fewer than about 5 studies.",
+      meta_result$k))
+  }
+  if (identical(model, "random") && identical(object$ci_method, "HK") &&
+      .hk_is_narrow(meta_result, object$settings$hk_adhoc %||% "none")) {
+    .cat_note(
+      "- ALERT: the Knapp-Hartung interval is narrower than the classic ",
+      "random-effects interval (homogeneous or few studies) and can collapse; ",
+      "consider hk_adhoc = \"se\" or ci_method = \"classic\".")
+  }
 
   cat("\nFor study-level results: object$table\n")
   invisible(object)
 }
 
 #' @keywords internal
+# "= 0.012" / "< 0.001", for use after "p".
+.fmt_p_sign <- function(p) {
+  if (is.null(p) || is.na(p)) return("= NA")
+  if (p < 0.001) "< 0.001" else sprintf("= %.3f", p)
+}
+
 .fmt_pval <- function(p) {
   if (is.null(p) || is.na(p)) {
     return("NA")
@@ -408,14 +510,16 @@ summary.meta_reg <- function(object, ...) {
   cat("------------------------\n")
 
   ms <- object$meta.summary
-  ms$tau2_null <- round(ms$tau2_null, 4)
-  ms$tau2 <- round(ms$tau2, 4)
-  ms$R2_analog <- if (is.na(ms$R2_analog)) {
-    NA_real_
-  } else {
-    round(ms$R2_analog, 2)
-  }
-  print(ms)
+  m <- object$meta
+  cat(sprintf("Number of studies: %d", ms$k_included),
+    if (isTRUE(ms$k_excluded > 0)) sprintf(" (%d excluded for missing moderator values)", ms$k_excluded), "\n", sep = "")
+  qm_df <- if (!is.null(m$QMdf)) m$QMdf[[1L]] else length(m$b) - as.integer(isTRUE(m$int.incl))
+  cat(sprintf("Test of moderators: QM(df = %s) = %.2f, p %s\n",
+    format(qm_df), ms$QM, .fmt_p_sign(ms$QM_pval)))
+  cat(sprintf("Residual heterogeneity: QE(df = %s) = %.2f, p %s\n",
+    format(m$k - m$p), as.numeric(m$QE), .fmt_p_sign(ms$QE_pval)))
+  cat(sprintf("Tau\u00b2 without moderators = %.4f; residual Tau\u00b2 = %.4f", ms$tau2_null, ms$tau2),
+    if (!is.na(ms$R2_analog)) sprintf("; R\u00b2 analog = %.1f%%", ms$R2_analog), "\n", sep = "")
 
   cat("\nCoefficients (model scale):\n")
   cat("---------------------------\n")
@@ -423,9 +527,15 @@ summary.meta_reg <- function(object, ...) {
   tbl <- object$table
   bt_label <- attr(tbl, "bt_label")
 
-  print(as.data.frame(
-    tbl[, c("Term", "Estimate", "CI.Lower", "CI.Upper", "p.value")]
-  ))
+  # Display copy only: three decimals for estimates, p-values in the summary
+  # style. object$table keeps full precision.
+  coef_show <- as.data.frame(tbl[, c("Term", "Estimate", "CI.Lower", "CI.Upper", "p.value")])
+  coef_show$Estimate <- sprintf("%.3f", coef_show$Estimate)
+  coef_show$CI.Lower <- sprintf("%.3f", coef_show$CI.Lower)
+  coef_show$CI.Upper <- sprintf("%.3f", coef_show$CI.Upper)
+  coef_show$p.value <- ifelse(is.na(coef_show$p.value), "NA",
+    ifelse(coef_show$p.value < 0.001, "< 0.001", sprintf("%.3f", coef_show$p.value)))
+  print(coef_show, row.names = FALSE, right = FALSE)
 
   show_bt <- !is.null(bt_label) &&
     !is.na(bt_label) &&
@@ -438,7 +548,11 @@ summary.meta_reg <- function(object, ...) {
     bt_tbl <- tbl[tbl$backtransformable, , drop = FALSE]
     bt_tbl <- bt_tbl[, c("Term", "Estimate_bt", "CI.Lower_bt", "CI.Upper_bt")]
     names(bt_tbl) <- c("Term", "Estimate", "CI.Lower", "CI.Upper")
-    print(as.data.frame(bt_tbl))
+    bt_show <- as.data.frame(bt_tbl)
+    bt_show$Estimate <- sprintf("%.3f", bt_show$Estimate)
+    bt_show$CI.Lower <- sprintf("%.3f", bt_show$CI.Lower)
+    bt_show$CI.Upper <- sprintf("%.3f", bt_show$CI.Upper)
+    print(bt_show, row.names = FALSE, right = FALSE)
   }
 
   scale_note <- switch(
@@ -474,39 +588,19 @@ summary.meta_reg <- function(object, ...) {
   )
 
   r2 <- object$r2_analog
+  if (!is.null(r2) && !is.na(r2)) r2 <- round(r2, 1)
   tau2_null <- object$meta.summary$tau2_null
   tau2_model <- object$meta.summary$tau2
 
   r2_note <- if (is.null(r2) || is.na(r2)) {
     paste(
-      "- R\u00b2 analog is not meaningful because heterogeneity",
+      "- R\u00b2 analog is not defined because heterogeneity",
       "in the null model was near zero."
     )
-  } else if (r2 <= 0 && tau2_model > tau2_null) {
-    paste(
-      "- R\u00b2 analog = 0%: moderators did not reduce between-study",
-      "variance. Residual heterogeneity was larger than in the null model."
-    )
   } else if (r2 <= 0) {
-    paste(
-      "- R\u00b2 analog = 0%: moderators did not reduce between-study",
-      "variance."
-    )
-  } else if (r2 < 25) {
-    paste0(
-      "- R\u00b2 analog = ", r2,
-      "%: modest proportion of between-study variance explained."
-    )
-  } else if (r2 < 50) {
-    paste0(
-      "- R\u00b2 analog = ", r2,
-      "%: moderate proportion of between-study variance explained."
-    )
+    "- R\u00b2 analog = 0%: the moderators did not reduce between-study variance."
   } else {
-    paste0(
-      "- R\u00b2 analog = ", r2,
-      "%: substantial proportion of between-study variance explained."
-    )
+    paste0("- R\u00b2 analog: the moderators explain ", r2, "% of the between-study variance.")
   }
 
   .cat_section("Notes")

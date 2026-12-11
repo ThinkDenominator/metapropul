@@ -13,8 +13,7 @@ table_cumulative_meta(
 )
 }
 \arguments{
-\item{object}{A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-object.}
+\item{object}{A fitted metapropul meta-analysis object.}
 
 \item{title}{Optional character string for the table title. No title is
 added when \code{NULL} (the default).}

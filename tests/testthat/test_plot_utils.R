@@ -22,26 +22,26 @@ test_that(".auto_plot_sizing: fontsize 10 for k=25", {
   expect_equal(s$fontsize, 10)
 })
 
-test_that(".auto_plot_sizing: fontsize 8 for k=60", {
+test_that(".auto_plot_sizing: keeps readable text for k=60", {
   s <- metapropul:::.auto_plot_sizing(60)
-  expect_equal(s$fontsize, 8)
+  expect_equal(s$fontsize, 9)
 })
 
-test_that(".auto_plot_sizing: fontsize 7 for k=110", {
+test_that(".auto_plot_sizing: keeps readable text for k=110", {
   s <- metapropul:::.auto_plot_sizing(110)
-  expect_equal(s$fontsize, 7)
+  expect_equal(s$fontsize, 9)
 })
 
-test_that(".auto_plot_sizing: fontsize 6 for k=210", {
+test_that(".auto_plot_sizing: keeps readable text for k=210", {
   s <- metapropul:::.auto_plot_sizing(210)
-  expect_equal(s$fontsize, 6)
+  expect_equal(s$fontsize, 9)
 })
 
-test_that(".auto_plot_sizing: compresses spacing for 200 studies", {
+test_that(".auto_plot_sizing: expands height for 200 studies", {
   s <- metapropul:::.auto_plot_sizing(200)
-  expect_lte(s$spacing, 0.55)
-  expect_lte(s$fontsize, 6)
-  expect_gte(s$height, 30)
+  expect_gte(s$spacing, 0.85)
+  expect_gte(s$fontsize, 9)
+  expect_gte(s$height, 43)
 })
 
 test_that(".auto_plot_sizing: height increases with k", {
@@ -61,6 +61,7 @@ test_that(".auto_plot_sizing: subgroup type wider than ratio", {
   s_ratio <- metapropul:::.auto_plot_sizing(20, type = "ratio")
   s_sub <- metapropul:::.auto_plot_sizing(20, type = "subgroup")
   expect_true(s_sub$width > s_ratio$width)
+  expect_true(s_sub$height > s_ratio$height)
 })
 
 test_that(".auto_plot_sizing: prop type wider than ratio for large k", {
@@ -71,7 +72,7 @@ test_that(".auto_plot_sizing: prop type wider than ratio for large k", {
 
 test_that(".auto_plot_sizing: mean type allows all arm columns", {
   s <- metapropul:::.auto_plot_sizing(10, type = "mean")
-  expect_equal(s$width, 18)
+  expect_equal(s$width, 13)
 })
 
 test_that(".auto_plot_sizing: explicit height overrides auto", {
@@ -106,6 +107,6 @@ test_that(".auto_plot_sizing: height minimum is 5", {
 
 test_that("forest bottom rows separate axes from heterogeneity statistics", {
   expect_equal(metapropul:::.forest_bottom_rows(5), 2L)
-  expect_equal(metapropul:::.forest_bottom_rows(26), 3L)
-  expect_equal(metapropul:::.forest_bottom_rows(13, has_subgroup = TRUE), 3L)
+  expect_equal(metapropul:::.forest_bottom_rows(26), 4L)
+  expect_equal(metapropul:::.forest_bottom_rows(13, has_subgroup = TRUE), 4L)
 })

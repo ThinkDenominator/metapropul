@@ -14,12 +14,16 @@ meta_prop(
   sm = "PLOGIT",
   tau_method = "REML",
   ci_method = "HK",
+  hk_adhoc = c("none", "se", "ci", "iqwig6"),
   prediction_interval = TRUE,
   missing_action = c("exclude", "error"),
   duplicate_action = c("warn", "error", "make_unique"),
   singleton_action = c("warn", "retain", "omit", "error"),
+  subgroup_tau = c("separate", "common"),
   pool_method = c("inverse", "glmm"),
-  verbose = FALSE
+  verbose = FALSE,
+  incr = 0.5,
+  method_incr = c("only0", "if0all", "all", "user")
 )
 }
 \arguments{
@@ -35,26 +39,36 @@ meta_prop(
 observed subgroup variable. At least two levels are required. Levels with
 only one study are allowed with a warning because their within-subgroup
 heterogeneity is not estimable. The default \code{NULL} performs no subgroup
-analysis.}
+analysis. Numeric subgroup columns are treated as categorical with a
+warning.}
 
 \item{model}{\code{"random"} (default) or \code{"fixed"}.}
 
 \item{sm}{Summary measure: \code{"PLOGIT"} (logit, default) or
-\code{"PFT"} (Freeman-Tukey double arcsine -- preferred when proportions
-are near 0 or 1). Note that \code{"PFT"} results are back-transformed
-using \code{meta}'s built-in method; displayed values are always on the
-proportion percentage scale.}
+\code{"PFT"} (Freeman-Tukey double arcsine, retained for sensitivity
+analysis). PFT back-transformation is sample-size dependent and may be
+misleading; \code{"PLOGIT"} is preferred for the primary analysis.}
 
 \item{tau_method}{Tau\eqn{^2} estimator. Default \code{"REML"}.}
 
-\item{ci_method}{CI method for the pooled estimate.
+\item{ci_method}{CI method for the pooled estimate.}
+
+\item{hk_adhoc}{Ad hoc variance correction for the Knapp-Hartung interval
+(\code{ci_method = "HK"}): \code{"none"} (default, the unadjusted method), \code{"se"}
+(use the classic standard error whenever it is larger; the IQWiG
+recommendation), \code{"ci"} (use the wider of the two intervals) or
+\code{"iqwig6"}. The unadjusted interval can be narrower than the classic one,
+or collapse to a point, when studies are homogeneous; a warning is issued
+when that happens.
 \code{"HK"} (default), \code{"classic"}, or \code{"KR"}.}
 
 \item{prediction_interval}{Logical. Compute a prediction interval (default
 \code{TRUE}).}
 
 \item{missing_action}{How incomplete analysis rows are handled: \code{"exclude"}
-records and removes them, while \code{"error"} stops before fitting.}
+records and removes them, while \code{"error"} stops before fitting. When a
+subgroup is requested, a missing subgroup assignment excludes that study
+from both the overall and subgroup estimates.}
 
 \item{duplicate_action}{How duplicate study labels are handled: \code{"warn"}
 makes them unique and records the change, \code{"error"} stops, and
@@ -63,18 +77,30 @@ makes them unique and records the change, \code{"error"} stops, and
 \item{singleton_action}{Handling of subgroup levels containing one study:
 \code{"warn"}, \code{"retain"}, \code{"omit"}, or \code{"error"}.}
 
+\item{subgroup_tau}{Whether subgroup random-effects models estimate
+\code{"separate"} between-study variances (default) or use a \code{"common"}
+tau-squared across subgroups, as in the conventional RevMan analysis.}
+
 \item{pool_method}{\code{"inverse"} for inverse-variance pooling or \code{"glmm"}
 for a random-intercept logistic GLMM. GLMM is available only with
 \code{sm = "PLOGIT"} and \code{model = "random"}.}
 
 \item{verbose}{Logical. Print progress messages (default \code{FALSE}).}
+
+\item{incr}{Non-negative continuity correction used for boundary proportions
+in inverse-variance models. Default \code{0.5}.}
+
+\item{method_incr}{When to apply \code{incr}: \code{"only0"}, \code{"if0all"}, \code{"all"},
+or \code{"user"}, following \code{\link[meta:metaprop]{meta::metaprop()}}.}
 }
 \value{
 An object of class \code{"meta_prop"}, a list containing:
 \describe{
 \item{meta}{The fitted \pkg{meta} object on its analysis scale.}
 \item{table}{Study estimates, confidence limits, weights, and subgroup
-assignments on the percentage scale.}
+assignments on the percentage scale. Study-level weights are \code{NA} for
+GLMM fits because that model does not define inverse-variance percentage
+weights.}
 \item{meta.summary}{The pooled estimate, confidence interval, prediction
 interval, I-squared, and tau-squared.}
 \item{meta.subgroup.summary}{One pooled row per subgroup, or \code{NULL}.}
@@ -106,6 +132,15 @@ with \verb{0 <= event <= n} and \code{n > 0}. A study-label column and a complet
 observed subgroup column are optional. Column headers need not literally be
 \code{event}, \code{n}, \code{studylab}, or \code{subgroup}; pass the actual header names to the
 corresponding arguments.
+}
+
+\section{Column names}{
+
+Every argument that names a column of the data may be given unquoted or as
+a string: \code{studylab = author} and \code{studylab = "author"} are the same. A
+variable that holds a column name (\verb{col <- "author"; studylab = col}) also
+works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
 }
 
 \examples{

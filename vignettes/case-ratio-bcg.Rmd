@@ -1,8 +1,8 @@
 ---
-title: "Case study: BCG vaccine effectiveness"
+title: "Binary outcomes: odds and risk ratios (the BCG trials)"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Case study: BCG vaccine effectiveness}
+  %\VignetteIndexEntry{Binary outcomes: odds and risk ratios (the BCG trials)}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -28,14 +28,15 @@ dat_bcg$ncon <- dat_bcg$cpos + dat_bcg$cneg
 
 ## Random-effects odds ratios and subgroups
 
+Column names are given unquoted. The defaults (odds ratio, random-effects
+model, REML estimate of tau-squared) are not repeated; only the
+Knapp--Hartung confidence interval is requested explicitly.
+
 ```{r}
 bcg_or <- meta_ratio(
-  dat_bcg,
-  event.e = "tpos", n.e = "npos",
-  event.c = "cpos", n.c = "ncon",
-  studylab = "author", subgroup = "alloc",
-  measure = "OR", model = "random",
-  tau_method = "REML", ci_method = "HK"
+  dat_bcg, tpos, npos, cpos, ncon,
+  studylab = author, subgroup = alloc,
+  ci_method = "HK"
 )
 summary(bcg_or)
 ```
@@ -51,8 +52,8 @@ For comparison, a fixed-effect risk-ratio analysis uses the same raw data.
 
 ```{r}
 bcg_rr_fixed <- meta_ratio(
-  dat_bcg, "tpos", "npos", "cpos", "ncon",
-  studylab = "author", subgroup = "alloc",
+  dat_bcg, tpos, npos, cpos, ncon,
+  studylab = author, subgroup = alloc,
   measure = "RR", model = "fixed"
 )
 summary(bcg_rr_fixed)
@@ -98,6 +99,21 @@ forest_cumulative(bcg_or)
 plot_heterogeneity(bcg_or)
 ```
 
+A reminder on reading I²: it is the percentage of total variability in the
+observed effects that is due to between-study heterogeneity. It does not estimate the amount of heterogeneity
+(τ² does, on the scale of the effect measure), it is not a test for
+heterogeneity (the Q test is), and I² > 50% does not mean large
+heterogeneity, because I² rises with study precision and can approach 100%
+while τ² stays clinically trivial (Rücker et al. 2008, *BMC Med Res
+Methodol* 8:79). Judge heterogeneity by τ² and the prediction interval.
+
+For crowded labels, the angle and automatic export orientation can be set
+explicitly:
+
+```{r heterogeneity-landscape}
+plot_heterogeneity(bcg_or, x_angle = 45, orientation = "landscape")
+```
+
 ```{r baujat}
 plot_baujat(bcg_or)
 ```
@@ -108,8 +124,28 @@ Formal asymmetry statistics can be unavailable for some fitted models. The
 function reports that limitation and still returns the supported diagnostics.
 
 ```{r publication-bias, fig.width=9, fig.height=7}
-publication_bias(bcg_or, plot_method = "original")
+publication_bias(bcg_or, funnel = "original")
 ```
+
+Selecting all methods produces a two-by-two diagnostic display. Neither panel
+nor overall titles are added by default. Use `panel_titles` and `title` when
+labels are required for a manuscript figure.
+
+```{r publication-bias-grid, fig.width=10, fig.height=8}
+publication_bias(
+  bcg_or,
+  funnel = c("original", "contour", "limitmeta", "trimfill"),
+  panel_titles = c(
+    original = "Funnel plot", contour = "Contour-enhanced funnel plot",
+    limitmeta = "Limit meta-analysis", trimfill = "Trim-and-fill"
+  )
+)
+```
+
+The returned `status` table explains unavailable methods, while `adjusted`
+contains the trim-and-fill estimate on the fitted model's selected display
+scale. `min_studies = 10` is the conventional default for formal asymmetry
+testing and can be changed explicitly, but values below three are rejected.
 
 The numerical results, influence patterns, heterogeneity, and possible
 small-study effects should be interpreted together rather than using any

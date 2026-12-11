@@ -29,7 +29,9 @@ A \code{gt} table (invisibly when saving to file).
 \description{
 Produces a publication-ready table from a supported metapropul
 meta-analysis object. Includes study-level
-estimates, a pooled row, and a footnote explaining I\eqn{^2}.
+estimates, a pooled row, and a footnote explaining I\eqn{^2}. When the
+fitted analysis contains subgroups, each study's subgroup membership is
+included as a separate column.
 }
 \examples{
 \donttest{

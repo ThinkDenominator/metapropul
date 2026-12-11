@@ -122,7 +122,8 @@ predict_meta_reg <- function(object, newdata, level = 0.95,
 #'
 #' @return An object of class \code{"meta_reg_diagnostics"} containing
 #'   study influence measures, coefficient-level collinearity measures,
-#'   condition indices, and the raw metafor influence object.
+#'   condition indices, omnibus and term-level moderator tests, a compact flag
+#'   summary, and the raw metafor influence object.
 #' @export
 diagnose_meta_reg <- function(object, vif_threshold = 5,
                               cook_threshold = NULL) {
@@ -201,6 +202,18 @@ diagnose_meta_reg <- function(object, vif_threshold = 5,
       studies = studies,
       collinearity = collinearity,
       condition = condition,
+      joint_test = object$moderator_tests,
+      flags = list(
+        influential_studies = studies$Study[studies$influential],
+        high_vif_terms = collinearity$Term[collinearity$flagged],
+        high_condition_dimensions = condition$Dimension[condition$flagged],
+        minimum_studies_per_parameter_met =
+          object$studies_per_parameter >= if (is.null(object$min_studies_per_parameter)) {
+            10
+          } else {
+            object$min_studies_per_parameter
+          }
+      ),
       influence = influence,
       thresholds = list(vif = vif_threshold, cook = cook_threshold)
     ),

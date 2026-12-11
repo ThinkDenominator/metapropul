@@ -5,10 +5,11 @@ test_that("meta_reg: returns correct class and structure", {
   expect_named(
     r,
     c(
-      "model", "meta", "table", "meta.summary", "r2_analog",
+      "model", "meta", "table", "moderator_tests", "meta.summary", "r2_analog",
       "measure", "sm", "source_settings", "excluded_studies", "moderators",
       "moderator_variables", "model_data", "preprocessing", "test",
-      "method", "analysis_type", "n_parameters", "studies_per_parameter", "call"
+      "method", "analysis_type", "n_parameters", "n_moderator_coefficients",
+      "studies_per_parameter", "min_studies_per_parameter", "call"
     )
   )
   expect_equal(r$model, "meta-regression")
@@ -50,6 +51,24 @@ test_that("meta_reg: interactions and multivariable models are supported", {
   expect_true(any(grepl(":", r$table$Term)))
 })
 
+test_that("meta_reg reports overall and term-level moderator tests", {
+  fit <- suppressWarnings(meta_reg(
+    .fix_prop, dat_bcg, ~ ablat + alloc, "author",
+    min_studies_per_parameter = 1
+  ))
+  expect_true(all(c("Overall moderators", "ablat", "alloc") %in%
+    fit$moderator_tests$Term))
+  expect_equal(fit$moderator_tests$QM[1], as.numeric(fit$meta$QM),
+    tolerance = 1e-10)
+  expect_equal(fit$moderator_tests$p.value[1], as.numeric(fit$meta$QMp),
+    tolerance = 1e-10)
+  alloc_row <- fit$moderator_tests[fit$moderator_tests$Term == "alloc", ]
+  alloc_indices <- grep("^alloc", colnames(fit$meta$X))
+  direct <- stats::anova(fit$meta, btt = alloc_indices)
+  expect_equal(alloc_row$QM, as.numeric(direct$QM), tolerance = 1e-10)
+  expect_equal(alloc_row$p.value, as.numeric(direct$QMp), tolerance = 1e-10)
+})
+
 test_that("predict_meta_reg returns confidence and prediction intervals", {
   pred <- predict_meta_reg(
     .fix_reg_prop,
@@ -64,6 +83,10 @@ test_that("predict_meta_reg returns confidence and prediction intervals", {
 test_that("diagnose_meta_reg returns study and collinearity diagnostics", {
   diagnostics <- diagnose_meta_reg(.fix_reg_prop)
   expect_s3_class(diagnostics, "meta_reg_diagnostics")
+  expect_identical(diagnostics$joint_test, .fix_reg_prop$moderator_tests)
+  expect_true(all(c("influential_studies", "high_vif_terms",
+    "high_condition_dimensions", "minimum_studies_per_parameter_met") %in%
+    names(diagnostics$flags)))
   expect_equal(nrow(diagnostics$studies), .fix_reg_prop$meta$k)
   expect_true(all(c("standardized_residual", "cooks_distance", "influential") %in%
     names(diagnostics$studies)))
@@ -167,14 +190,16 @@ test_that("meta_reg: multiple moderators accepted with stability warning", {
   expect_true(nrow(r$table) >= 3L)
 })
 
-test_that("meta_reg: studylab is required", {
+test_that("meta_reg: studylab defaults to the fitted model's column", {
+  r <- suppressWarnings(meta_reg(meta_object = .fix_prop, data = dat_bcg, moderators = ~ablat))
+  expect_s3_class(r, "meta_reg")
   expect_error(
     meta_reg(
       meta_object = .fix_prop,
-      data = dat_bcg,
+      data = dat_bcg[, c("tpos", "ablat")],
       moderators = ~ablat
     ),
-    "Provide 'studylab'"
+    "author"
   )
 })
 

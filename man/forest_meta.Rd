@@ -4,43 +4,168 @@
 \alias{forest_meta}
 \title{Forest plot for meta-analysis results}
 \usage{
-forest_meta(x, title = NULL, ...)
+forest_meta(
+  x,
+  title = NULL,
+  footer = NULL,
+  study = NULL,
+  events = NULL,
+  total = NULL,
+  mean = NULL,
+  sd = NULL,
+  person_time = NULL,
+  experimental = NULL,
+  control = NULL,
+  effect = NULL,
+  ci = NULL,
+  weight = NULL,
+  pooled = NULL,
+  prediction = NULL,
+  axis = NULL,
+  subgroup = NULL,
+  events_experimental = NULL,
+  events_control = NULL,
+  total_experimental = NULL,
+  total_control = NULL,
+  mean_experimental = NULL,
+  mean_control = NULL,
+  sd_experimental = NULL,
+  sd_control = NULL,
+  heterogeneity = NULL,
+  pooled_totals = NULL,
+  digits = NULL,
+  digits_weight = NULL,
+  digits_mean = NULL,
+  digits_sd = NULL,
+  colour = NULL,
+  colour_diamond = NULL,
+  colour_prediction = NULL,
+  sort = NULL,
+  rob = NULL,
+  ...
+)
 }
 \arguments{
-\item{x}{A supported metapropul meta-analysis object.}
+\item{x}{A fitted metapropul meta-analysis object.}
 
-\item{title}{Optional plot title. No title is drawn when \code{NULL} (default).}
+\item{title}{Plot title. None by default.}
 
-\item{...}{Additional arguments passed to the class-specific plotting
-method.}
+\item{footer}{One line of text under the plot. None by default.}
+
+\item{study, events, total, mean, sd, person_time}{Column headers (strings).
+Only the columns the model has are drawn; a header for a column the
+model does not have is ignored.}
+
+\item{experimental, control}{Group headers over the two arms (two-group
+models).}
+
+\item{effect}{Header of the effect column and of the graph ("Odds Ratio",
+"Proportion", ...).}
+
+\item{ci}{Header of the interval column.}
+
+\item{weight}{Header of the weight column, or \code{FALSE} to hide it.}
+
+\item{pooled}{Text of the pooled row ("Total (95\% CI)"), or \code{FALSE}
+to draw study rows only (no pooled diamond).}
+
+\item{prediction}{Text of the prediction-interval row, or \code{FALSE} to
+hide the prediction interval.}
+
+\item{axis}{Label under the x axis.}
+
+\item{subgroup}{Heading used for the subgroup blocks.}
+
+\item{events_experimental, events_control, total_experimental, total_control, mean_experimental, mean_control, sd_experimental, sd_control}{Arm-specific headers; they win over \code{events}, \code{total},
+\code{mean} and \code{sd} for that arm.}
+
+\item{heterogeneity}{\code{FALSE} hides the heterogeneity line.}
+
+\item{pooled_totals}{\code{FALSE} hides the totals in the pooled row.}
+
+\item{digits}{Decimals shown for estimates and intervals. The fitted
+numbers are unchanged.}
+
+\item{digits_weight, digits_mean, digits_sd}{Decimals for weights, means and
+standard deviations.}
+
+\item{colour}{Colour of the study squares and the pooled diamond.}
+
+\item{colour_diamond}{Colour of the pooled diamond when it should differ
+from \code{colour}.}
+
+\item{colour_prediction}{Colour of the prediction-interval bar.}
+
+\item{sort}{Row order: \code{"effect"}, \code{"study"} (A to Z),
+\code{"weight"}, \code{"data"} (as supplied), or a vector to sort by.
+The package default keeps meta's order.}
+
+\item{rob}{A data frame of risk-of-bias judgements, one row per study and
+one column per domain, to draw as coloured cells beside the plot. The
+study column, the domains and the judgement scale are recognised
+automatically; see the "Risk of bias" section for the settings.}
+
+\item{...}{Anything else is passed to \code{\link[meta]{forest.meta}}
+(for example \code{xlim}, \code{layout}, \code{label.e}) and overrides
+the metapropul default of the same name. Also \code{save_as}
+(\code{"pdf"}, \code{"png"}, \code{"tiff"}), \code{filename},
+\code{width} and \code{height} for export, and the risk-of-bias
+settings below when \code{rob} is given.}
 }
 \value{
 Invisibly returns \code{TRUE}.
 }
 \description{
-Produces a publication-ready forest plot from a supported metapropul
-meta-analysis object. The appropriate plotting
-method is selected automatically based on the class of \code{x}.
+Draws a publication-ready forest plot from any fitted metapropul model.
+\code{forest_meta(fit)} needs nothing else; every other argument changes
+one thing and is named for it.
 }
 \details{
 The class-specific method preserves the original fitted model, including
 subgroup estimates, tau-squared estimator, and random-effects confidence
 method. Plot width, height, font size, and row spacing are selected from the
-study count; plots with up to 200 studies are compressed automatically.
-Explicit \code{width} or \code{height} values supplied through \code{...}
-override the corresponding automatic decision. PDF export is recommended
-when individual study rows must remain readable at large study counts.
+study count. Large plots grow vertically rather than dropping study rows;
+automatic typography remains readable for plots containing up to 200 studies.
+Explicit \code{width} or \code{height} values override the corresponding
+automatic decision. PDF export is recommended when individual study rows
+must remain readable at large study counts.
+
+\code{\link{forest_labels}(x)} lists the default headers of a model, so you
+can see what is there to rename.
 }
+\section{Risk of bias}{
+
+\code{forest_meta(fit, rob = rob)} adds one coloured cell per domain to
+the right of the plot, with the tool named in the column heading
+("Risk of bias (RoB 2)") and a one-line key underneath naming the domains
+(A, B, ...; O for the overall judgement) and the judgement symbols. The
+table is usually the one written by \code{\link{appraisal_template}(fit)}
+and filled in; any data frame with a study column and judgement columns
+works. Study labels must match the fitted labels exactly, in any order;
+a missing or duplicated study is an error, extra rows are dropped with a
+warning, and at most ten non-overall domains can be drawn.
+
+Everything is recognised from the table, and each guess can be overridden
+through \code{...}: \code{studylab} (the study column), \code{domains}
+(the judgement columns; name the overall column "overall" or give it as
+\code{overall}), \code{tool} (\code{"ROB2"}, \code{"ROBINS-I"},
+\code{"QUADAS-2"}, ... or \code{"Custom"} with \code{levels} and
+optional \code{colours}; see \code{\link{plot_rob}}),
+\code{domain_labels} (the names shown in the key, named by column or one
+per domain in order), \code{has_overall} and \code{missing_action}
+(\code{"error"}, \code{"warn"} or \code{"allow"} for missing
+judgements). \code{\link{plot_rob}} draws the same table as a
+traffic-light figure on its own.
+}
+
 \examples{
 \donttest{
 data(dat_bcg, package = "metapropul")
-result <- meta_prop(
-  data = dat_bcg,
-  event = "tpos",
-  n = "npos",
-  studylab = "author"
-)
-forest_meta(result)
+fit <- meta_prop(dat_bcg, tpos, npos, studylab = author, duplicate_action = "make_unique")
+forest_meta(fit)
+forest_meta(fit, study = "Trial", effect = "Prevalence", weight = FALSE,
+  digits = 2, colour = "grey40", sort = "effect")
+forest_meta(fit, save_as = "pdf", filename = file.path(tempdir(), "forest.pdf"))
 }
 
 }

@@ -12,20 +12,13 @@
 #' @keywords internal
 .auto_plot_sizing <- function(k, height = NULL, width = NULL, type = "ratio") {
   if (!is.numeric(k) || length(k) != 1 || k <= 0) {
-    stop("k must be a positive number indicating the number of studies.")
+    stop("k must be a positive number indicating the number of studies.", call. = FALSE)
   }
-  # Fontsize: reduce gradually as study count grows
-  fontsize <- if (k >= 150) 6L else if (k >= 100) 7L else if (k > 50) 8L else if (k > 20) 10L else 11L
-  spacing <- if (k >= 150) 0.55 else if (k >= 100) 0.7 else if (k > 50) 0.85 else 1
-  # Row height in inches — keeps each row ~14pt minimum
-  row_h <- switch(as.character(fontsize),
-    "11" = 0.22,
-    "10" = 0.20,
-    "9" = 0.18,
-    "8" = 0.16,
-    "7" = 0.14,
-    "6" = 0.12
-  )
+  # Never trade completeness or legibility for a conventional page height.
+  # Large exports become taller while retaining manuscript-readable text.
+  fontsize <- if (k > 100) 9L else if (k > 35) 9L else if (k > 20) 10L else 11L
+  spacing <- if (k > 100) 0.85 else if (k > 50) 0.9 else 1
+  row_h <- if (fontsize >= 11L) 0.22 else if (fontsize == 10L) 0.21 else 0.20
   # Height: overhead (headers, pooled row, het stats, axis) + per-row content.
   # Influence plots contain one compact header and one pooled row. A large
   # fixed overhead leaves small analyses floating in the centre of the page.
@@ -36,8 +29,10 @@
   # Keep enough room for the title, header, pooled row, and axis without
   # overwhelming the actual leave-one-out rows.
   is_influence <- identical(type, "influence")
-  overhead <- if (is_influence) 1.0 else 4.5
-  auto_height <- max(5, overhead + row_h * k * 1.35)
+  overhead <- if (is_influence) 1.5 else if (identical(type, "subgroup")) 7 else 3
+  auto_height <- max(5, overhead + row_h * k)
+  # Callers that add lines under the plot (the risk-of-bias key) ask for room.
+  auto_height <- auto_height + (getOption("metapropul.forest_extra_height") %||% 0)
   # No hard cap here — forest functions apply viewer-specific caps where needed
   # Note for large k is emitted by the calling function (context-aware)
   # Width selection by type:
@@ -51,18 +46,22 @@
   is_prop <- identical(type, "prop")
   is_mean <- identical(type, "mean")
   is_large <- k > 50
+  # meta::forest() lays the columns out at their natural text width and
+  # centres the result, so an over-wide device only adds blank margins (and
+  # shrinks the figure when it is placed in a manuscript). These widths hold
+  # every column without overlap at the chosen font sizes.
   auto_width <- if (is_sub && is_large) {
-    20
+    13
   } else if (is_sub) {
-    18
+    12
   } else if (is_prop && is_large) {
-    16
+    12
   } else if (is_large || is_prop) {
-    14
+    11
   } else if (is_mean) {
-    18
+    13
   } else {
-    15
+    11
   }
   list(
     height   = if (is.null(height)) auto_height else height,
@@ -70,4 +69,20 @@
     fontsize = fontsize,
     spacing  = spacing
   )
+}
+
+# Open a PDF device that keeps non-ASCII study labels (accents, dashes).
+# grDevices::pdf() substitutes dots for characters outside Latin-1 on Linux
+# and Windows; cairo_pdf() embeds them.
+.open_pdf_device <- function(filename, width, height) {
+  if (isTRUE(capabilities("cairo"))) {
+    grDevices::cairo_pdf(filename, width = width, height = height)
+  } else {
+    grDevices::pdf(filename, width = width, height = height)
+  }
+}
+
+# The device function to hand to ggplot2::ggsave() for PDF output.
+.ggsave_device <- function(save_as) {
+  if (identical(save_as, "pdf") && isTRUE(capabilities("cairo"))) grDevices::cairo_pdf else NULL
 }

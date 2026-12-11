@@ -12,15 +12,15 @@ plot_baujat(
   width = 10,
   height = 8,
   label_threshold = 1,
+  pooled = c("auto", "common", "random"),
   ...
 )
 }
 \arguments{
-\item{object}{A \code{meta_prop}, \code{meta_ratio}, or \code{meta_mean}
-object.}
+\item{object}{A fitted metapropul meta-analysis object.}
 
-\item{title}{Optional character string for the plot title. If \code{NULL}
-(default), \code{"Baujat Plot"} is used. Set to \code{""} to suppress.}
+\item{title}{Optional character string for the plot title. No title is drawn
+when \code{NULL} (default).}
 
 \item{save_as}{One of \code{"viewer"} (default), \code{"pdf"},
 \code{"png"}, or \code{"tiff"}.}
@@ -34,6 +34,10 @@ object.}
 \item{label_threshold}{Numeric. A study is labelled if its x or y value
 exceeds \code{mean + label_threshold * sd} on that axis. Default
 \code{1.0}; increase for fewer labels.}
+
+\item{pooled}{Pooling model used to calculate influence: \code{"auto"}
+follows the fitted metapropul model, while \code{"common"} and
+\code{"random"} request that model explicitly.}
 
 \item{...}{Currently unused; reserved for future arguments.}
 }

@@ -53,6 +53,58 @@ test_that("meta_mean: pre-computed effect-size path uses metagen", {
   ))
 })
 
+test_that("meta_mean accepts pre-computed effects with standard errors", {
+  dat <- data.frame(
+    study = paste0("M", 1:5),
+    md = c(-2.1, -1.4, 0.2, -0.8, 1.1),
+    se = c(0.40, 0.35, 0.50, 0.30, 0.45)
+  )
+  fit <- meta_mean(dat, effect = "md", se = "se", studylab = "study",
+    measure = "MD")
+  direct <- meta::metagen(dat$md, dat$se, studlab = dat$study, sm = "MD",
+    method.tau = "REML", method.random.ci = "HK", common = FALSE,
+    random = TRUE, prediction = TRUE)
+
+  expect_equal(fit$meta$TE, dat$md)
+  expect_equal(fit$meta$seTE, dat$se)
+  expect_equal(fit$meta$TE.random, direct$TE.random)
+  expect_identical(fit$settings$uncertainty, "se")
+})
+
+test_that("meta_mean audits invalid SD, sample size, and effect uncertainty", {
+  raw <- data.frame(
+    study = paste0("R", 1:6),
+    me = c(5, 4, 6, 8, 7, 5), sd_e = c(0, 1, -1, 0, 2, 1),
+    ne = c(20, 20, 20, 20, 0, 20),
+    mc = c(4, 5, 5, 6, 5, 4), sd_c = c(1, 1, 1, 0, 2, 1),
+    nc = rep(20, 6)
+  )
+  expect_warning(
+    fit <- meta_mean(raw, "me", "sd_e", "ne", "mc", "sd_c", "nc",
+      studylab = "study"),
+    "invalid sample size or SD"
+  )
+  expect_equal(fit$analysis_data$study, c("R2", "R6"))
+  expect_setequal(fit$exclusion_log$OriginalStudy, c("R1", "R3", "R4", "R5"))
+  expect_error(meta_mean(raw, "me", "sd_e", "ne", "mc", "sd_c", "nc",
+    studylab = "study", missing_action = "error"), "invalid sample size or SD")
+
+  pre <- data.frame(study = paste0("P", 1:5),
+    md = c(1, 2, 3, 4, 5), se = c(0.2, 0, -0.1, Inf, 0.3))
+  fit_pre <- suppressWarnings(meta_mean(pre, effect = "md", se = "se",
+    studylab = "study"))
+  expect_equal(fit_pre$analysis_data$study, c("P1", "P5"))
+  expect_setequal(fit_pre$exclusion_log$OriginalStudy, paste0("P", 2:4))
+  expect_true(all(fit_pre$meta$seTE > 0 & is.finite(fit_pre$meta$seTE)))
+})
+
+test_that("meta_mean rejects ambiguous pre-computed uncertainty", {
+  dat <- data.frame(study = c("A", "B"), md = c(1, 2),
+    lo = c(0, 1), hi = c(2, 3), se = c(0.2, 0.3))
+  expect_error(meta_mean(dat, effect = "md", lower = "lo", upper = "hi",
+    se = "se"), "either 'se' or both")
+})
+
 test_that("meta_mean: subgroup summary is populated", {
   r <- .fix_mean_subgroup
 
@@ -64,6 +116,33 @@ test_that("meta_mean: subgroup summary is populated", {
     c("Subgroup", "Estimate", "lower", "upper", "Tau2", "I2") %in%
       names(r$meta.subgroup.summary)
   ))
+})
+
+test_that("meta_mean subgroup test follows the requested model", {
+  subgroup_data <- transform(dat_normand1999,
+    test_group = rep(c("A", "B"), length.out = nrow(dat_normand1999)))
+  random <- meta_mean(subgroup_data,
+    "m1i", "sd1i", "n1i", "m2i", "sd2i", "n2i",
+    studylab = "source", subgroup = "test_group", model = "random")
+  fixed <- meta_mean(subgroup_data,
+    "m1i", "sd1i", "n1i", "m2i", "sd2i", "n2i",
+    studylab = "source", subgroup = "test_group", model = "fixed")
+  expect_match(random$subgroup_test$method, "random-effects")
+  expect_match(fixed$subgroup_test$method, "common-effect")
+  expect_equal(fixed$subgroup_test$statistic, fixed$meta$Q.b.common)
+  expect_equal(fixed$subgroup_test$p.value, fixed$meta$pval.Q.b.common)
+})
+
+test_that("meta_mean audits confidence intervals that exclude their estimate", {
+  dat <- data.frame(study = paste0("C", 1:4), md = c(1, 2, 3, 4),
+    lo = c(0, 2.5, 2, 3), hi = c(2, 3.5, 4, 5))
+  expect_warning(
+    fit <- meta_mean(dat, effect = "md", lower = "lo", upper = "hi",
+      studylab = "study"),
+    "effect must lie within its CI"
+  )
+  expect_equal(fit$analysis_data$study, c("C1", "C3", "C4"))
+  expect_equal(fit$exclusion_log$OriginalStudy, "C2")
 })
 
 test_that("meta_mean: prediction interval stored when enabled", {
@@ -133,13 +212,13 @@ test_that("meta_mean: auto study labels created when studylab is NULL", {
 })
 
 test_that("meta_mean: verbose = TRUE produces startup message", {
-  expect_message(
+  expect_message(with_messages(
     meta_mean(
       dat_normand1999,
       mean.e = "m1i", sd.e = "sd1i", n.e = "n1i",
       mean.c = "m2i", sd.c = "sd2i", n.c = "n2i",
       verbose = TRUE
-    ),
+    )),
     "Starting"
   )
 })
@@ -167,9 +246,10 @@ test_that("summary.meta_mean: Q statistic is printed", {
   expect_match(out, "Q = ")
 })
 
-test_that("summary.meta_mean: I2 note uses correct statistical language", {
+test_that("summary prints results without interpretation boilerplate", {
   out <- capture_output(summary(.fix_mean))
-  expect_match(out, "proportion of total observed variability")
+  expect_match(out, "I\u00b2 = ")
+  expect_false(grepl("percentage of total variability|should not be used alone|Caveats", out))
 })
 
 test_that("summary.meta_mean: prediction interval is printed when available", {

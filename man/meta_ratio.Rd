@@ -22,6 +22,7 @@ meta_ratio(
   measure = "OR",
   tau_method = "REML",
   ci_method = "HK",
+  hk_adhoc = c("none", "se", "ci", "iqwig6"),
   prediction_interval = TRUE,
   incr = 0.5,
   method_incr = c("only0", "if0all", "all", "user"),
@@ -29,6 +30,7 @@ meta_ratio(
   missing_action = c("exclude", "error"),
   duplicate_action = c("warn", "error", "make_unique"),
   singleton_action = c("warn", "retain", "omit", "error"),
+  subgroup_tau = c("separate", "common"),
   verbose = FALSE
 )
 }
@@ -58,8 +60,10 @@ confidence interval bound of the pre-computed effect estimate.}
 confidence interval bound of the pre-computed effect estimate.}
 
 \item{se}{Optional character string giving the standard-error column for a
-pre-computed log ratio. When supplied, set \code{effect_scale = "log"} and do
-not supply \code{lower} or \code{upper}.}
+pre-computed log ratio. Standard errors must be finite and strictly
+positive. When supplied, set \code{effect_scale = "log"} and do not supply
+\code{lower} or \code{upper}. A standard error reported for an untransformed ratio
+must not be passed here because its scale is ambiguous.}
 
 \item{effect_scale}{Scale of pre-computed \code{effect}, \code{lower}, and \code{upper}:
 \code{"ratio"} (default) for OR/RR/HR values, or \code{"log"} for log OR/log RR/log
@@ -76,7 +80,8 @@ study labels. If omitted, labels are auto-generated as
 \item{subgroup}{Optional single character string giving a completely
 observed subgroup column. At least two observed levels are required.
 Singleton levels are retained with a warning. The default \code{NULL} performs
-no subgroup analysis; subgroup analysis must be requested explicitly.}
+no subgroup analysis; subgroup analysis must be requested explicitly.
+Numeric subgroup columns are treated as categorical with a warning.}
 
 \item{model}{Character string specifying the meta-analytic model:
 \code{"random"} for random-effects or \code{"fixed"} for
@@ -98,6 +103,14 @@ models. Options are \code{"REML"} (restricted maximum likelihood),
 random-effects confidence intervals. Options are \code{"HK"}
 (Hartung-Knapp), \code{"classic"}, and \code{"KR"}.}
 
+\item{hk_adhoc}{Ad hoc variance correction for the Knapp-Hartung interval
+(\code{ci_method = "HK"}): \code{"none"} (default, the unadjusted method), \code{"se"}
+(use the classic standard error whenever it is larger; the IQWiG
+recommendation), \code{"ci"} (use the wider of the two intervals) or
+\code{"iqwig6"}. The unadjusted interval can be narrower than the classic one,
+or collapse to a point, when studies are homogeneous; a warning is issued
+when that happens.}
+
 \item{prediction_interval}{Logical; if \code{TRUE}, a prediction
 interval is computed for the pooled random-effects estimate where
 applicable.}
@@ -110,7 +123,9 @@ or \code{"user"}, corresponding to \code{meta::metabin()}'s \code{method.incr}.}
 \item{allstudies}{Logical; apply the continuity correction to all studies.}
 
 \item{missing_action}{How incomplete analysis rows are handled: \code{"exclude"}
-records and removes them, while \code{"error"} stops before fitting.}
+records and removes them, while \code{"error"} stops before fitting. When a
+subgroup is requested, a missing subgroup assignment excludes that study
+from both the overall and subgroup estimates.}
 
 \item{duplicate_action}{How duplicate study labels are handled: \code{"warn"}
 (default) makes them unique and records the change, \code{"error"} stops, and
@@ -118,6 +133,10 @@ records and removes them, while \code{"error"} stops before fitting.}
 
 \item{singleton_action}{Handling of subgroup levels containing one study:
 \code{"warn"}, \code{"retain"}, \code{"omit"}, or \code{"error"}.}
+
+\item{subgroup_tau}{Whether subgroup random-effects models estimate
+\code{"separate"} between-study variances (default) or use a \code{"common"}
+tau-squared across subgroups.}
 
 \item{verbose}{Logical; if \code{TRUE}, progress messages are printed
 during model fitting.}
@@ -140,12 +159,15 @@ event-count data or pre-computed study-level effect estimates with
 confidence intervals, or log-ratio estimates with standard errors.
 }
 \details{
-Two input formats are supported:
+Four input arrangements are supported:
 \itemize{
 \item Raw 2 x 2 data using \code{event.e}, \code{n.e},
 \code{event.c}, and \code{n.c}
-\item Pre-computed effect sizes using \code{effect}, \code{lower},
-and \code{upper}
+\item Reported OR, RR, or HR values and confidence limits using
+\code{effect}, \code{lower}, and \code{upper} on the ratio scale
+\item Log OR, log RR, or log HR values and confidence limits using
+\code{effect}, \code{lower}, and \code{upper}, with
+\code{effect_scale = "log"}
 \item Log OR, log RR, or log HR estimates using \code{effect} and
 \code{se}, with \code{effect_scale = "log"}
 }
@@ -162,9 +184,11 @@ confidence limits or a log-scale standard error may instead be supplied
 directly. All pre-computed paths are fitted with \code{meta::metagen()}.
 
 When pre-computed effect sizes are used, studies with non-finite
-log-transformed values are excluded with a warning. This commonly
-occurs when odds ratios, risk ratios, or confidence intervals are not
-finite, for example because of zero cells or invalid bounds.
+log-transformed values or non-positive standard errors are excluded with a
+warning under \code{missing_action = "exclude"}; use \code{"error"} for strict
+validation. A zero standard error is not a zero-event correction: it implies
+infinite precision and is therefore invalid. Zero event cells in raw 2 x 2
+data are valid and are handled by \code{incr}, \code{method_incr}, and \code{allstudies}.
 
 Results from the raw-data and pre-computed effect-size paths may
 differ if zero-cell corrections were applied in the original study
@@ -180,6 +204,15 @@ on the ratio scale. Alternatively provide a log effect and its standard
 error using \code{effect}, \code{se}, and \code{effect_scale = "log"}. Study-label and
 subgroup columns may contain text. Column headers do not need to use these
 exact names because arguments map the user's headers explicitly.
+}
+
+\section{Column names}{
+
+Every argument that names a column of the data may be given unquoted or as
+a string: \code{studylab = author} and \code{studylab = "author"} are the same. A
+variable that holds a column name (\verb{col <- "author"; studylab = col}) also
+works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
 }
 
 \examples{

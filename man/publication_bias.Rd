@@ -6,25 +6,31 @@
 \usage{
 publication_bias(
   object,
-  plot_method = NULL,
+  funnel = NULL,
   title = NULL,
+  panel_titles = NULL,
   save_as = c("viewer", "pdf", "png", "tiff"),
   filename = NULL,
   width = 10,
-  height = 8
+  height = 8,
+  min_studies = 10L,
+  plot_method = NULL
 )
 }
 \arguments{
 \item{object}{A meta-analysis object from \code{meta_ratio()},
 \code{meta_mean()}, or \code{meta_prop()}.}
 
-\item{plot_method}{Character vector of plot methods. Any combination of
-\code{"original"}, \code{"trimfill"}, \code{"contour"},
-\code{"limitmeta"}. If \code{NULL} (default), no plot is produced.}
+\item{funnel}{Which funnel plot(s) to draw: any of \code{"original"},
+\code{"contour"}, \code{"trimfill"}, \code{"limitmeta"}; several give
+a panel. \code{NULL} (default) runs the tests without a plot.}
 
 \item{title}{Optional character string used as the overall plot title
-(printed via \code{mtext()} above the grid). If \code{NULL} (default),
-each panel uses its own label. Set to \code{""} to suppress.}
+(printed via \code{mtext()} above the grid). No overall title is drawn by
+default.}
+
+\item{panel_titles}{Optional named character vector giving labels for plot
+methods. Panels are untitled by default.}
 
 \item{save_as}{\code{"viewer"} (default), \code{"pdf"}, \code{"png"}, or
 \code{"tiff"}.}
@@ -32,6 +38,12 @@ each panel uses its own label. Set to \code{""} to suppress.}
 \item{filename}{Optional filename for export.}
 
 \item{width, height}{Export dimensions in inches (default 10 x 8).}
+
+\item{min_studies}{Minimum number of studies required for formal asymmetry
+tests and trim-and-fill. The default of 10 follows conventional guidance;
+values below 3 are not allowed.}
+
+\item{plot_method}{Former name of \code{funnel}; still accepted.}
 }
 \value{
 Invisibly returns a list with Begg's test, Egger's test,
@@ -53,7 +65,7 @@ result <- meta_prop(
 publication_bias(result)
 publication_bias(
   result,
-  plot_method = c("original", "trimfill"),
+  funnel = c("original", "trimfill"),
   title = "BCG vaccine -- publication bias"
 )
 }

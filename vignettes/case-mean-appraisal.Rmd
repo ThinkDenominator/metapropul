@@ -1,8 +1,8 @@
 ---
-title: "Case study: Continuous outcomes and study appraisal"
+title: "Continuous outcomes and risk of bias"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Case study: Continuous outcomes and study appraisal}
+  %\VignetteIndexEntry{Continuous outcomes and risk of bias}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -31,11 +31,9 @@ dat_normand1999$period <- ifelse(
 
 ```{r}
 mean_md <- meta_mean(
-  dat_normand1999,
-  mean.e = "m1i", sd.e = "sd1i", n.e = "n1i",
-  mean.c = "m2i", sd.c = "sd2i", n.c = "n2i",
-  studylab = "source", subgroup = "period",
-  measure = "MD", model = "random", ci_method = "HK"
+  dat_normand1999, m1i, sd1i, n1i, m2i, sd2i, n2i,
+  studylab = source, subgroup = period,
+  ci_method = "HK"
 )
 summary(mean_md)
 mean_md$meta.subgroup.summary
@@ -46,8 +44,8 @@ on a common scale.
 
 ```{r}
 mean_smd <- meta_mean(
-  dat_normand1999, "m1i", "sd1i", "n1i", "m2i", "sd2i", "n2i",
-  studylab = "source", subgroup = "period",
+  dat_normand1999, m1i, sd1i, n1i, m2i, sd2i, n2i,
+  studylab = source, subgroup = period,
   measure = "SMD", model = "fixed"
 )
 summary(mean_smd)
@@ -89,40 +87,76 @@ plot_heterogeneity(mean_md)
 plot_baujat(mean_md)
 ```
 
-There are fewer than ten studies, so this example uses the DOI plot rather
-than treating funnel-asymmetry tests as reliable.
+There are fewer than ten studies, so formal funnel-asymmetry tests have limited
+power. The DOI plot and returned LFK index provide a complementary asymmetry
+diagnostic; neither establishes publication bias on its own. DOI/LFK remains
+available for larger analyses as well.
 
 ```{r doi}
-doi_plot(mean_md)
+lfk <- doi_plot(mean_md)
+lfk
 ```
 
 ## Risk-of-bias figures
 
-The bundled caffeine dataset contains five domain judgements and an overall
-judgement. The labels are passed as a custom appraisal scheme so the example
-uses exactly the levels present in the source data.
-
-```{r}
-data("caffeine", package = "metapropul")
-domains <- c("D1", "D2", "D3", "D4", "D5", "rob")
-judgements <- unique(unlist(caffeine[domains], use.names = FALSE))
-judgements <- judgements[!is.na(judgements)]
-```
+The bundled caffeine dataset carries five RoB 2 domain judgements (`D1`–`D5`)
+and an overall judgement (`rob`) beside the trial data. Hand `plot_rob()` the
+judgement columns and it recognises the study column and the scale:
 
 ```{r rob-traffic, fig.width=10, fig.height=6}
-plot_rob(
-  caffeine, "study", tool = "Custom",
-  domains = domains, levels = judgements
-)
+data("caffeine", package = "metapropul")
+rob <- caffeine[, c("study", "D1", "D2", "D3", "D4", "D5", "rob")]
+names(rob)[7] <- "overall"          # name the overall column "overall" so it is drawn last
+plot_rob(rob)
 ```
 
 ```{r rob-summary}
-plot_rob_summary(
-  caffeine, "study", tool = "Custom",
-  domains = domains, levels = judgements
-)
+plot_rob_summary(rob)
 ```
+
+For a fitted model, `appraisal_template(fit)` writes a RoB 2 table with one
+row per fitted study; filled in, it goes beside the forest plot with
+`forest_meta(fit, rob = )`. (The overall model without subgroups is used
+here: drawing judgement cells on a subgroup layout depends on the installed
+version of 'meta'.)
+
+```{r forest-rob, fig.width=11, fig.height=6.5}
+mean_all <- meta_mean(dat_normand1999, m1i, sd1i, n1i, m2i, sd2i, n2i, studylab = source)
+rob_md <- appraisal_template(mean_all)
+set.seed(2)
+rob_md[-1] <- lapply(rob_md[-1], function(x) sample(c("Low", "Some concerns", "High"), length(x), TRUE))
+forest_meta(mean_all, rob = rob_md[, 1:4])
+```
+
+The heading names the tool ("RoB 2") and the key under the plot spells out
+the domains (A, B, C; O = overall) and the symbols. With your own column
+names, `domain_labels = c(D1 = "...", D2 = "...")` sets the wording in the
+key and in the traffic-light caption.
 
 Risk-of-bias judgements should inform interpretation and sensitivity analysis;
 they are not statistical weights and should not be converted mechanically into
-quality scores.
+quality scores. Study labels must be unique and non-empty. Judgement spelling
+is matched case-insensitively to the selected template and returned in its
+canonical form. Missing cells generate an audit warning and appear as a grey
+`Missing` category. In summary plots, `missing_denominator = "all"` retains
+that category in the denominator; `"assessed"` reports percentages among
+completed judgements only. Both plots remain title-free unless `title` is
+supplied explicitly.
+
+For quantitative critical appraisal, the package also supplies detailed
+Newcastle--Ottawa cohort and case-control templates, common JBI study-design
+templates, and CASP RCT, cohort, case-control, and systematic-review templates.
+Use `list_appraisal_tools()` to inspect versions and official source links, and
+`appraisal_template()` to create the exact upload schema. The package uses
+short item codes rather than reproducing checklist wording.
+
+```{r appraisal-template}
+list_appraisal_tools("CASP")[, c("tool", "design", "items", "judgements")]
+nos <- appraisal_template("NOS_COHORT", c("Cohort A", "Cohort B"))
+names(nos)
+```
+
+`validate_appraisal()` and `summarise_appraisal()` never infer an overall
+grade for JBI or CASP. Detailed NOS templates report only the transparent star
+total; interpretation and any protocol-defined thresholds remain the review
+team's responsibility.

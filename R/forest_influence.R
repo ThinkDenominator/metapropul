@@ -1,10 +1,9 @@
 #' Influence forest plot
 #'
-#' Draws a leave-one-out influence forest plot from a \code{meta_ratio},
-#' \code{meta_mean}, or \code{meta_prop} object.
+#' Draws a leave-one-out influence forest plot from any fitted metapropul
+#' meta-analysis object.
 #'
-#' @param object A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-#'   object.
+#' @param object A fitted metapropul meta-analysis object.
 #' @param title Optional character string printed above the plot. No title is
 #'   drawn when `NULL` (the default).
 #' @param layout Layout style. One of \code{"meta"} (default),
@@ -18,7 +17,10 @@
 #'   \code{tempdir()}.
 #' @param width Optional plot width in inches (overrides auto-sizing).
 #' @param height Optional plot height in inches (overrides auto-sizing).
-#' @param ... Additional arguments passed to \code{meta::forest()}.
+#' @param ... The appearance arguments of \code{\link{forest_meta}} that
+#'   apply here (\code{study}, \code{effect}, \code{ci}, \code{axis},
+#'   \code{heterogeneity}, \code{digits}, \code{colour}, \code{sort},
+#'   \code{footer}), then anything else for \code{meta::forest()}.
 #'
 #' @return Invisibly returns \code{TRUE}.
 #'
@@ -45,9 +47,11 @@ forest_influence <- function(object,
                              ...) {
   save_as <- match.arg(save_as)
 
-  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean"))) {
+  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean",
+      "meta_generic", "meta_cor", "meta_rate"))) {
     stop(
-      "Object must be of class meta_prop, meta_ratio, or meta_mean.",
+      paste0("Object must be of class meta_prop, meta_ratio, meta_mean, ",
+        "meta_generic, meta_cor, or meta_rate."),
       call. = FALSE
     )
   }
@@ -100,21 +104,18 @@ forest_influence <- function(object,
   is_prop <- inherits(object, "meta_prop")
   plot_title <- title
 
-  # Temporary plotting copy:
-  # keep raw metainf object intact in the result, but suppress
-  # prediction intervals for plotting unless explicitly requested.
+  # Keep the raw metainf object intact. Passing prediction/print.pred to the
+  # forest method is sufficient across supported meta versions; manually
+  # adding prediction slots creates an internally inconsistent object under
+  # meta 7.x and causes grid label indexing failures.
   plot_obj <- infl_obj
 
-  if (!prediction) {
-    plot_obj$prediction <- FALSE
-    plot_obj$lower.predict <- rep(NA_real_, length(plot_obj$TE))
-    plot_obj$upper.predict <- rep(NA_real_, length(plot_obj$TE))
-    plot_obj$lower.predict.pooled <- NA_real_
-    plot_obj$upper.predict.pooled <- NA_real_
-    plot_obj$text.predict <- ""
-  }
-
-  meta::forest(
+  split <- .forest_split_dots(list(...))
+  flat <- split$flat; dots <- split$rest
+  if (!is.null(flat$sort)) dots$sortvar <- .forest_sortvar(object, flat$sort)
+  footer <- flat$footer; flat$footer <- NULL
+  style <- .forest_style_from_flat(flat)
+  forest_args <- list(
     x                 = plot_obj,
     layout            = layout,
     prediction        = prediction,
@@ -129,32 +130,34 @@ forest_influence <- function(object,
     ),
     just.addcols      = "right",
     squaresize        = 0.5,
-    col.bg            = "blue",
-    col.border        = "blue",
+    col.square        = "blue",
+    col.square.lines  = "blue",
     col.diamond       = "blue",
     col.diamond.lines = "blue",
     fontsize          = fontsize,
     spacing           = spacing,
     fs.hetstat        = max(6, fontsize - 1L),
     xlab              = if (is_prop) "Proportion (%)" else NULL,
-    pscale            = if (is_prop) 100 else 1,
-    ...
+    pscale            = if (is_prop) 100 else 1
   )
+  forest_args <- .forest_style(forest_args, style$labels, style$show, style$digits, style$colours)
+  .forest_draw(.forest_user_args(forest_args, dots))
+  if (!is.null(footer)) .forest_add_footer(footer)
 
   .forest_add_title(plot_title)
 
   if (save_as != "viewer") {
-    message(sprintf(
+    .msg(sprintf(
       "Influence plot saved to: %s",
       normalizePath(filename, mustWork = FALSE)
     ))
   } else {
-    message(
+    .msg(
       "Influence plot displayed in Plots pane. Use save_as = 'pdf', ",
       "'png', or 'tiff' for publication-quality export."
     )
     if (k > 40) {
-      message(
+      .msg(
         "Tip: export to PDF/PNG for large plots - Viewer margins may ",
         "clip rows."
       )

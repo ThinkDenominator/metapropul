@@ -1,34 +1,45 @@
 Package: metapropul
 Type: Package
-Title: A Practical Toolkit for Meta-Analysis in Systematic Reviews
-Version: 0.1.0
+Title: Meta-Analysis, Meta-Regression and Umbrella Reviews for
+    Systematic Reviewers
+Version: 1.0.0
 Authors@R: c(
-    person(given = "Salin K", family = "Eliyas", 
-    email = "salins13@gmail.com", role = c("aut", "cre"), 
-    comment = c(ORCID = "0000-0002-8020-5860")),
     person(given = "Rubeshkumar", family = "Polani",
-    email = "rubesh@thinkdenominator.com", 
-    role = c("aut"), comment = c(ORCID = "0000-0002-0418-7592")),
-    person(given = "Manikandanesan", family = "Sakthivel", 
-    email = "nesanmbbs@gmail.com", role = "aut", 
-    comment = c(ORCID = "0000-0002-5438-3970")),
+    email = "rubesh@thinkdenominator.com", role = c("aut", "cre"),
+    comment = c(ORCID = "0000-0002-0418-7592")),
     person(given = "Yuvaraj", family = "Krishnamoorthy",
     email = "yuvaraj@propulevidence.org", role = "aut",
-    comment = c(ORCID = "0000-0003-4688-510X"))
+    comment = c(ORCID = "0000-0003-4688-510X")),
+    person(given = "Salin K", family = "Eliyas",
+    email = "salins13@gmail.com", role = "aut",
+    comment = c(ORCID = "0000-0002-8020-5860")),
+    person(given = "Manikandanesan", family = "Sakthivel",
+    email = "nesanmbbs@gmail.com", role = "aut",
+    comment = c(ORCID = "0000-0002-5438-3970")),
+    person(given = "Mogan", family = "Kaviprawin",
+    email = "moganka1994@gmail.com", role = "aut",
+    comment = c(ORCID = "0000-0002-1659-059X"))
   )
-Description: A practical toolkit for systematic reviewers conducting
-    meta-analyses of proportions, risk ratios, odds ratios, hazard ratios,
-    mean differences, correlations, generic inverse-variance effects, and
-    incidence rates. Designed to reduce the gap between statistical
-    analysis and publication-ready reporting, the package provides a unified
-    interface for model fitting, subgroup analysis, meta-regression,
-    leave-one-out influence diagnostics, heterogeneity assessment, and
-    non-pooling umbrella-review synthesis with primary-study overlap analysis.
-    Outputs include formatted summary tables via 'gt', automatically scaled
-    forest plots, cumulative forest plots, and comprehensive publication bias
-    assessment (Egger and Begg tests, trim-and-fill, contour-enhanced funnel
-    plots, limit meta-analysis, and DOI plots).
-License: MIT + file LICENSE
+Description: Fits and reports meta-analyses of odds ratios, risk ratios,
+    hazard ratios, mean differences, proportions, incidence rates,
+    correlations and precomputed effects, with subgroup analysis,
+    meta-regression, leave-one-out and cumulative analyses, heterogeneity
+    diagnostics, publication-bias assessment and risk-of-bias figures, and
+    reports umbrella reviews without re-pooling the included reviews.
+    Columns are named unquoted, defaults follow current guidance
+    (random-effects models with Knapp and Hartung (2003)
+    <doi:10.1002/sim.1482> intervals and prediction intervals), and every
+    result has a publication-ready table built with 'gt' and a forest plot
+    whose text, columns and colours are set by name. Publication bias is
+    assessed with the tests of Egger et al. (1997)
+    <doi:10.1136/bmj.315.7109.629> and Begg and Mazumdar (1994)
+    <doi:10.2307/2533446>, trim-and-fill (Duval and Tweedie (2000)
+    <doi:10.1111/j.0006-341X.2000.00455.x>), limit meta-analysis (Rücker et
+    al. (2011) <doi:10.1093/biostatistics/kxq046>) and the Doi plot with the
+    LFK index (Furuya-Kanamori et al. (2018)
+    <doi:10.1097/XEB.0000000000000141>). Estimation is delegated to 'meta'
+    and 'metafor'.
+License: GPL-3
 URL: https://github.com/drrubesh/metapropul
 BugReports: https://github.com/drrubesh/metapropul/issues
 Encoding: UTF-8
@@ -36,8 +47,8 @@ LazyData: true
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1.0)
 Imports:
-    meta (>= 6.0-0),
-    metafor (>= 4.0-0),
+    meta (>= 9.0-0),
+    metafor (>= 5.2-1),
     metasens (>= 1.0-0),
     tibble (>= 3.0.0),
     dplyr (>= 1.0.0),
@@ -47,21 +58,18 @@ Imports:
     grDevices,
     grid,
     stats,
+    utils,
     ggplot2,
     tidyr,
     scales
 Suggests:
-    bslib (>= 0.6.0),
-    readxl (>= 1.4.0),
-    shiny (>= 1.8.0),
     testthat (>= 3.0.0),
     knitr,
     rmarkdown,
-    bookdown,
-    pkgdown,
     webshot2,
     chromote,
-    spelling
+    spelling,
+    withr
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

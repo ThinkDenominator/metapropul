@@ -22,11 +22,14 @@ meta_mean(
   measure = "MD",
   tau_method = "REML",
   ci_method = "HK",
+  hk_adhoc = c("none", "se", "ci", "iqwig6"),
   prediction_interval = TRUE,
   missing_action = c("exclude", "error"),
   duplicate_action = c("warn", "error", "make_unique"),
   singleton_action = c("warn", "retain", "omit", "error"),
-  verbose = FALSE
+  subgroup_tau = c("separate", "common"),
+  verbose = FALSE,
+  se = NULL
 )
 }
 \arguments{
@@ -57,7 +60,8 @@ Optional alternative to supplying raw group data.}
 
 \item{subgroup}{Optional single character string naming a completely
 observed subgroup variable with at least two levels. The default \code{NULL}
-performs no subgroup analysis.}
+performs no subgroup analysis. Numeric subgroup columns are treated as
+categorical with a warning.}
 
 \item{model}{\code{"random"} (default) or \code{"fixed"}.}
 
@@ -68,11 +72,21 @@ performs no subgroup analysis.}
 \item{ci_method}{CI method for the pooled estimate.
 \code{"HK"} (default), \code{"classic"}, or \code{"KR"}.}
 
+\item{hk_adhoc}{Ad hoc variance correction for the Knapp-Hartung interval
+(\code{ci_method = "HK"}): \code{"none"} (default, the unadjusted method), \code{"se"}
+(use the classic standard error whenever it is larger; the IQWiG
+recommendation), \code{"ci"} (use the wider of the two intervals) or
+\code{"iqwig6"}. The unadjusted interval can be narrower than the classic one,
+or collapse to a point, when studies are homogeneous; a warning is issued
+when that happens.}
+
 \item{prediction_interval}{Logical. Compute a prediction interval (default
 \code{TRUE}).}
 
 \item{missing_action}{How incomplete analysis rows are handled: \code{"exclude"}
-records and removes them, while \code{"error"} stops before fitting.}
+records and removes them, while \code{"error"} stops before fitting. When a
+subgroup is requested, a missing subgroup assignment excludes that study
+from both the overall and subgroup estimates.}
 
 \item{duplicate_action}{How duplicate study labels are handled: \code{"warn"}
 makes them unique and records the change, \code{"error"} stops, and
@@ -81,7 +95,14 @@ makes them unique and records the change, \code{"error"} stops, and
 \item{singleton_action}{Handling of subgroup levels containing one study:
 \code{"warn"}, \code{"retain"}, \code{"omit"}, or \code{"error"}.}
 
+\item{subgroup_tau}{Whether subgroup random-effects models estimate
+\code{"separate"} between-study variances (default) or use a \code{"common"}
+tau-squared across subgroups.}
+
 \item{verbose}{Logical. Print progress messages (default \code{FALSE}).}
+
+\item{se}{Optional column name for the standard error of a pre-computed MD
+or SMD. Supply either \code{se} or both \code{lower} and \code{upper}, not both.}
 }
 \value{
 An object of class \code{"meta_mean"} containing the fitted
@@ -91,13 +112,20 @@ raw leave-one-out influence results, and the requested model settings.
 \description{
 Performs a meta-analysis of continuous outcomes using mean difference (MD)
 or standardised mean difference (SMD). Accepts either raw group-level
-statistics or pre-computed effect sizes with confidence intervals.
+statistics or pre-computed effect sizes with confidence intervals or
+standard errors.
 }
 \details{
 Raw arm-level inputs are fitted with \code{meta::metacont()}. Pre-computed
-MD or SMD estimates are fitted with \code{meta::metagen()}; their standard
-errors are reconstructed from \code{lower}, \code{upper}, and
-\code{ci_level}. Subgroup estimates are extracted from that same fitted
+MD or SMD estimates are fitted with \code{meta::metagen()}; standard errors
+may be supplied directly or reconstructed from \code{lower}, \code{upper},
+and \code{ci_level}. Rows with a non-positive SD or sample size, or a
+non-positive effect SE, cannot provide valid inverse-variance information
+and are audited and excluded by default; \code{missing_action = "error"}
+requests strict failure. A zero SD is not treated like a zero event count:
+users should verify it against the source or apply a prespecified SD
+imputation method before analysis.
+Subgroup estimates are extracted from that same fitted
 model, so the confidence-interval and heterogeneity methods remain
 consistent with the overall analysis.
 }
@@ -105,11 +133,20 @@ consistent with the overall analysis.
 
 Use one row per independent comparison. Raw data require numeric columns
 for treatment mean, SD, and sample size and control mean, SD, and sample
-size. Pre-computed data require numeric \code{effect}, \code{lower}, and \code{upper}
-columns on the MD or SMD scale. To pool a continuous effect supplied with a
-standard error or variance, use \code{\link[=meta_generic]{meta_generic()}} with
-\code{backtransform = "identity"}. Column headers may differ because each is
-mapped by its argument.
+size. Pre-computed data require numeric \code{effect} and \code{se}, or \code{effect},
+\code{lower}, and \code{upper}, columns on the MD or SMD scale. To pool an effect
+supplied as a variance, use \code{\link[=meta_generic]{meta_generic()}} with
+\code{backtransform = "identity"}. Column headers may differ because arguments
+map the user's headers explicitly.
+}
+
+\section{Column names}{
+
+Every argument that names a column of the data may be given unquoted or as
+a string: \code{studylab = author} and \code{studylab = "author"} are the same. A
+variable that holds a column name (\verb{col <- "author"; studylab = col}) also
+works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
 }
 
 \examples{

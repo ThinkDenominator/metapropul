@@ -1,10 +1,9 @@
 #' Leave-one-out influence table
 #'
 #' Produces a publication-ready table of leave-one-out pooled estimates from a
-#' \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop} object.
+#' any fitted metapropul meta-analysis object.
 #'
-#' @param object A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-#'   object.
+#' @param object A fitted metapropul meta-analysis object.
 #' @param title Optional character string for the table title. No title is
 #'   added when `NULL` (the default).
 #' @param include_heterogeneity Logical. Include I\eqn{^2} and Tau\eqn{^2}
@@ -38,9 +37,11 @@ table_influence <- function(object,
                             filename = NULL) {
   save_as <- match.arg(save_as)
 
-  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean"))) {
+  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean",
+      "meta_generic", "meta_cor", "meta_rate"))) {
     stop(
-      "Object must be of class meta_prop, meta_ratio, or meta_mean.",
+      paste0("Object must be of class meta_prop, meta_ratio, meta_mean, ",
+        "meta_generic, meta_cor, or meta_rate."),
       call. = FALSE
     )
   }
@@ -87,22 +88,42 @@ table_influence <- function(object,
   is_ratio <- inherits(object, "meta_ratio")
 
   if (is_prop) {
-    est <- round(.backtransform_prop(infl_obj$TE[keep], object$sm) * 100, 2)
-    lower <- round(.backtransform_prop(infl_obj$lower[keep], object$sm) * 100, 2)
-    upper <- round(.backtransform_prop(infl_obj$upper[keep], object$sm) * 100, 2)
+    bt_n <- if (object$sm == "PFT") {
+      .leave_one_out_harmonic_n(object$meta$n, object$meta$studlab,
+        infl_obj$studlab[keep])
+    } else NULL
+    est <- .backtransform_prop(infl_obj$TE[keep], object$sm, bt_n) * 100
+    lower <- .backtransform_prop(infl_obj$lower[keep], object$sm, bt_n) * 100
+    upper <- .backtransform_prop(infl_obj$upper[keep], object$sm, bt_n) * 100
   } else if (is_ratio) {
-    est <- round(exp(infl_obj$TE[keep]), 2)
-    lower <- round(exp(infl_obj$lower[keep]), 2)
-    upper <- round(exp(infl_obj$upper[keep]), 2)
+    est <- exp(infl_obj$TE[keep])
+    lower <- exp(infl_obj$lower[keep])
+    upper <- exp(infl_obj$upper[keep])
+  } else if (inherits(object, "meta_cor")) {
+    est <- tanh(infl_obj$TE[keep])
+    lower <- tanh(infl_obj$lower[keep])
+    upper <- tanh(infl_obj$upper[keep])
+  } else if (inherits(object, "meta_rate")) {
+    irscale <- object$settings$irscale
+    est <- exp(infl_obj$TE[keep]) * irscale
+    lower <- exp(infl_obj$lower[keep]) * irscale
+    upper <- exp(infl_obj$upper[keep]) * irscale
+  } else if (inherits(object, "meta_generic") &&
+      identical(object$settings$backtransform, "exp")) {
+    est <- exp(infl_obj$TE[keep])
+    lower <- exp(infl_obj$lower[keep])
+    upper <- exp(infl_obj$upper[keep])
   } else {
-    est <- round(infl_obj$TE[keep], 2)
-    lower <- round(infl_obj$lower[keep], 2)
-    upper <- round(infl_obj$upper[keep], 2)
+    est <- infl_obj$TE[keep]
+    lower <- infl_obj$lower[keep]
+    upper <- infl_obj$upper[keep]
   }
 
   df <- tibble::tibble(
     Study = infl_obj$studlab[keep],
-    `Estimate [95% CI]` = paste0(est, " [", lower, " \u2013 ", upper, "]")
+    # Proportions are on the percentage scale, as in table_meta(): say so.
+    `Estimate [95% CI]` = if (is_prop) .fmt_ci(est, lower, upper, digits = 1L, suffix = "%")
+      else .fmt_ci(est, lower, upper, digits = if (inherits(object, c("meta_cor", "meta_generic"))) 3L else 2L)
   )
 
   i2_col <- "I\u00b2 (% variability)"
@@ -125,11 +146,15 @@ table_influence <- function(object,
                       OR = "Odds Ratio [95% CI]",
                       RR = "Risk Ratio [95% CI]",
                       HR = "Hazard Ratio [95% CI]",
+                      Correlation = "Correlation [95% CI]",
+                      "Incidence rate" = paste0("Rate per ", .fmt_scale(object$settings$irscale),
+                        " [95% CI]"),
                       "Estimate [95% CI]"
   )
 
   gt_tbl <- gt::gt(df) |>
     .gt_optional_title(title) |>
+    gt::sub_missing(columns = gt::everything(), missing_text = "\u2014") |>
     gt::cols_label(`Estimate [95% CI]` = col_label)
 
   if (isTRUE(include_heterogeneity) && i2_col %in% names(df)) {
@@ -143,8 +168,7 @@ table_influence <- function(object,
   }
 
   if (identical(save_as, "viewer")) {
-    print(gt_tbl)
-    return(invisible(gt_tbl))
+    return(.show_gt(gt_tbl))
   }
 
   ext <- switch(save_as,
@@ -165,7 +189,7 @@ table_influence <- function(object,
   }
 
   gt::gtsave(gt_tbl, filename = filename)
-  message("Table saved to: ", normalizePath(filename, mustWork = FALSE))
+  .msg("Table saved to: ", normalizePath(filename, mustWork = FALSE))
 
   invisible(gt_tbl)
 }

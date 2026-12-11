@@ -9,7 +9,8 @@ table_meta_reg(
   backtransform = TRUE,
   title = NULL,
   save_as = c("viewer", "docx", "pdf"),
-  filename = NULL
+  filename = NULL,
+  include_tests = TRUE
 )
 }
 \arguments{
@@ -22,6 +23,10 @@ table_meta_reg(
 \item{save_as}{One of \code{"viewer"}, \code{"docx"}, or \code{"pdf"}.}
 
 \item{filename}{Optional output path when saving.}
+
+\item{include_tests}{Logical; append omnibus and term-level joint moderator
+tests as a source note. This is useful for categorical moderators and
+interactions represented by more than one coefficient.}
 }
 \value{
 A \pkg{gt} table, invisibly when saved.

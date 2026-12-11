@@ -1,29 +1,36 @@
-## R CMD check results
+## Submission
 
-0 errors | 0 warnings | 2 notes
-
-One note states that this is a new submission. This is expected. The second is
-local-environment-only: HTML manual validation was skipped because the
-installed HTML Tidy binary is not recent enough. PDF and HTML manuals were
-generated successfully.
-
-Checked locally with `R CMD check --as-cran` under the current R release.
-The GitHub Actions matrix additionally checks R-devel, R-release, and the
-previous R release on Linux, plus R-release on Windows and macOS.
+This is the first CRAN submission of metapropul (version 1.0.0).
 
 ## Test environments
 
-* Local macOS installation, R-release
-* GitHub Actions: Ubuntu, R-devel
-* GitHub Actions: Ubuntu, R-release
-* GitHub Actions: Ubuntu, R-oldrel
-* GitHub Actions: Windows, R-release
-* GitHub Actions: macOS, R-release
+* Local: macOS 27.0.1 (aarch64), R 4.6.0 — `R CMD check --as-cran` with
+  `_R_CHECK_CRAN_INCOMING_REMOTE_=TRUE` and the PDF manual.
+* win-builder, R-devel: [REPLACE with the result from the win-builder e-mail
+  before submitting, e.g. "0 errors | 0 warnings | 1 note (new submission)"].
 
-## Initial submission
+## R CMD check results
 
-This is the first CRAN submission of `metapropul`.
+0 errors | 0 warnings | 1 note
 
-The package performs no network access during examples, tests, or vignettes.
-Umbrella-review functions preserve reported meta-analysis estimates and do not
-pool results across reviews.
+* "New submission" — expected for a first release.
+
+The local check also reports "Skipping checking HTML validation: 'tidy'
+doesn't look like recent enough HTML Tidy", a limitation of the macOS HTML
+Tidy binary rather than of the package; the manual builds and passes the PDF
+check. The installed size (6.8 MB, of which `doc` is 5.2 MB) comes from eight
+HTML vignettes with self-contained figures at 72 dpi; they are the package's
+primary documentation.
+
+## Notes for the reviewers
+
+* The package performs no network access in examples, tests or vignettes.
+* Five table tests are skipped when the suggested package 'webshot2' is not
+  installed; everything else runs on CRAN.
+* Umbrella-review functions preserve the meta-analysis estimates reported by
+  the included reviews and do not pool results across reviews.
+* 'Egger' and 'Begg' in the Description are the surnames of the authors of
+  the two funnel-plot asymmetry tests, not misspellings.
+* Words flagged by the spell checker (CASP, JBI, NOS, RevMan, IQWiG, GLMMs,
+  RCT) are instrument names, package names or standard abbreviations
+  in evidence synthesis and are listed in inst/WORDLIST.

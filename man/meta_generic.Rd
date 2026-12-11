@@ -19,6 +19,7 @@ meta_generic(
   backtransform = c("identity", "exp"),
   tau_method = "REML",
   ci_method = "HK",
+  hk_adhoc = c("none", "se", "ci", "iqwig6"),
   prediction_interval = TRUE,
   missing_action = c("exclude", "error"),
   duplicate_action = c("warn", "error", "make_unique"),
@@ -37,7 +38,9 @@ meta_generic(
 \item{ci_level}{Confidence level of supplied limits.}
 
 \item{studylab, subgroup}{Optional study-label and subgroup columns.
-\code{subgroup = NULL} (default) performs no subgroup analysis.}
+\code{subgroup = NULL} (default) performs no subgroup analysis. Numeric
+subgroup columns are treated as categorical with a warning; missing
+subgroup assignments are excluded from both overall and subgroup results.}
 
 \item{model}{\code{"random"} or \code{"fixed"}.}
 
@@ -46,6 +49,14 @@ meta_generic(
 \item{backtransform}{\code{"identity"} or \code{"exp"}.}
 
 \item{tau_method, ci_method, prediction_interval}{Model controls.}
+
+\item{hk_adhoc}{Ad hoc variance correction for the Knapp-Hartung interval
+(\code{ci_method = "HK"}): \code{"none"} (default, the unadjusted method), \code{"se"}
+(use the classic standard error whenever it is larger; the IQWiG
+recommendation), \code{"ci"} (use the wider of the two intervals) or
+\code{"iqwig6"}. The unadjusted interval can be narrower than the classic one,
+or collapse to a point, when studies are homogeneous; a warning is issued
+when that happens.}
 
 \item{missing_action, duplicate_action, singleton_action}{Audit policies.}
 }
@@ -58,6 +69,12 @@ standard error, variance, or confidence interval. For log ratio effects set
 \code{backtransform = "exp"}; the input effect and uncertainty must then be on
 the log scale.
 }
+\details{
+Zero or negative SEs and variances, zero-width or reversed
+confidence intervals, and confidence intervals that exclude their point
+estimate are invalid. Under \code{missing_action = "exclude"} these rows are
+recorded and removed; \code{"error"} stops instead.
+}
 \section{CSV and Excel columns}{
 
 Use one row per study and provide an effect column plus exactly one
@@ -65,5 +82,14 @@ uncertainty representation: standard error, variance, or both confidence
 limits. For log OR, log RR, or log HR with a standard error, supply the log
 effect and set \code{backtransform = "exp"}. Study-label and subgroup columns are
 optional and may contain text.
+}
+
+\section{Column names}{
+
+Every argument that names a column of the data may be given unquoted or as
+a string: \code{studylab = author} and \code{studylab = "author"} are the same. A
+variable that holds a column name (\verb{col <- "author"; studylab = col}) also
+works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
 }
 

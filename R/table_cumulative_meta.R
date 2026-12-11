@@ -11,8 +11,7 @@
 #' table_cumulative_meta(result)
 #' }
 #'
-#' @param object A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-#'   object.
+#' @param object A fitted metapropul meta-analysis object.
 #' @param title Optional character string for the table title. No title is
 #'   added when `NULL` (the default).
 #' @param include_heterogeneity Logical. Include I\eqn{^2} and Tau\eqn{^2}
@@ -47,9 +46,10 @@ table_cumulative_meta <- function(object,
                                   filename = NULL) {
   save_as <- match.arg(save_as)
 
-  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean"))) {
+  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean",
+      "meta_generic", "meta_cor", "meta_rate"))) {
     stop(
-      "Only supports meta_prop, meta_ratio, or meta_mean objects.",
+      "Only supports fitted metapropul meta-analysis objects.",
       call. = FALSE
     )
   }
@@ -93,23 +93,44 @@ table_cumulative_meta <- function(object,
   is_ratio <- inherits(object, "meta_ratio")
 
   if (is_prop) {
-    est <- signif(.backtransform_prop(cum$TE[keep], object$sm) * 100, 3)
-    lower <- signif(.backtransform_prop(cum$lower[keep], object$sm) * 100, 3)
-    upper <- signif(.backtransform_prop(cum$upper[keep], object$sm) * 100, 3)
+    bt_n <- if (object$sm == "PFT") {
+      n_values <- object$meta$n
+      vapply(seq_len(sum(keep)), function(i) .harmonic_n(n_values[seq_len(i)]),
+        numeric(1))
+    } else NULL
+    est <- .backtransform_prop(cum$TE[keep], object$sm, bt_n) * 100
+    lower <- .backtransform_prop(cum$lower[keep], object$sm, bt_n) * 100
+    upper <- .backtransform_prop(cum$upper[keep], object$sm, bt_n) * 100
   } else if (is_ratio) {
-    est <- signif(exp(cum$TE[keep]), 3)
-    lower <- signif(exp(cum$lower[keep]), 3)
-    upper <- signif(exp(cum$upper[keep]), 3)
+    est <- exp(cum$TE[keep])
+    lower <- exp(cum$lower[keep])
+    upper <- exp(cum$upper[keep])
+  } else if (inherits(object, "meta_cor")) {
+    est <- tanh(cum$TE[keep])
+    lower <- tanh(cum$lower[keep])
+    upper <- tanh(cum$upper[keep])
+  } else if (inherits(object, "meta_rate")) {
+    irscale <- object$settings$irscale
+    est <- exp(cum$TE[keep]) * irscale
+    lower <- exp(cum$lower[keep]) * irscale
+    upper <- exp(cum$upper[keep]) * irscale
+  } else if (inherits(object, "meta_generic") &&
+      identical(object$settings$backtransform, "exp")) {
+    est <- exp(cum$TE[keep])
+    lower <- exp(cum$lower[keep])
+    upper <- exp(cum$upper[keep])
   } else {
-    est <- signif(cum$TE[keep], 3)
-    lower <- signif(cum$lower[keep], 3)
-    upper <- signif(cum$upper[keep], 3)
+    est <- cum$TE[keep]
+    lower <- cum$lower[keep]
+    upper <- cum$upper[keep]
   }
 
   df <- tibble::tibble(
     Step = seq_len(sum(keep)),
     `Study Added` = cum$studlab[keep],
-    `Estimate [95% CI]` = paste0(est, " [", lower, " \u2013 ", upper, "]")
+    # Proportions are on the percentage scale, as in table_meta(): say so.
+    `Estimate [95% CI]` = if (is_prop) .fmt_ci(est, lower, upper, digits = 1L, suffix = "%")
+      else .fmt_ci(est, lower, upper, digits = if (inherits(object, c("meta_cor", "meta_generic"))) 3L else 2L)
   )
 
   i2_col <- "I\u00b2 (% variability)"
@@ -132,11 +153,15 @@ table_cumulative_meta <- function(object,
     OR = "Odds Ratio [95% CI]",
     RR = "Risk Ratio [95% CI]",
     HR = "Hazard Ratio [95% CI]",
+    Correlation = "Correlation [95% CI]",
+    "Incidence rate" = paste0("Rate per ", .fmt_scale(object$settings$irscale),
+      " [95% CI]"),
     "Estimate [95% CI]"
   )
 
   gt_tbl <- gt::gt(df) |>
     .gt_optional_title(title) |>
+    gt::sub_missing(columns = gt::everything(), missing_text = "\u2014") |>
     gt::cols_label(
       Step = "Step",
       `Study Added` = "Study",
@@ -158,8 +183,7 @@ table_cumulative_meta <- function(object,
   }
 
   if (identical(save_as, "viewer")) {
-    print(gt_tbl)
-    return(invisible(gt_tbl))
+    return(.show_gt(gt_tbl))
   }
 
   ext <- switch(save_as,
@@ -180,7 +204,7 @@ table_cumulative_meta <- function(object,
   }
 
   gt::gtsave(gt_tbl, filename = filename)
-  message("Table saved to: ", normalizePath(filename, mustWork = FALSE))
+  .msg("Table saved to: ", normalizePath(filename, mustWork = FALSE))
 
   invisible(gt_tbl)
 }

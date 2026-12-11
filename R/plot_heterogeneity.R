@@ -9,16 +9,18 @@
 #' I\eqn{^2} does not automatically mean heterogeneity is clinically important;
 #' use Tau\eqn{^2} and the prediction interval for that judgement.
 #'
-#' @param object A \code{meta_prop}, \code{meta_ratio}, or \code{meta_mean}
-#'   object.
+#' @param object A fitted metapropul meta-analysis object.
 #' @param stat \code{"I2"} (default) or \code{"tau2"}.
 #' @param title Optional character string for the plot title. No title is
 #'   drawn when `NULL` (the default).
 #' @param save_as One of \code{"viewer"} (default), \code{"pdf"},
 #'   \code{"png"}, or \code{"tiff"}.
 #' @param filename Optional file name for saving.
-#' @param width,height Export dimensions in inches. Default width is 10; height
-#'   is chosen automatically if \code{NULL}.
+#' @param width,height Export dimensions in inches, chosen automatically when
+#'   `NULL`.
+#' @param x_angle Numeric angle in degrees for study labels on the x-axis.
+#' @param orientation Either `"portrait"` or `"landscape"`; controls automatic
+#'   export dimensions without overriding explicit `width` or `height`.
 #' @param ... Additional arguments passed to \code{graphics::plot()}.
 #'
 #' @return Invisibly returns \code{TRUE}.
@@ -43,15 +45,22 @@ plot_heterogeneity <- function(object,
                                title = NULL,
                                save_as = c("viewer", "pdf", "png", "tiff"),
                                filename = NULL,
-                               width = 10,
+                               width = NULL,
                                height = NULL,
+                               x_angle = 90,
+                               orientation = c("portrait", "landscape"),
                                ...) {
   stat <- match.arg(stat)
   save_as <- match.arg(save_as)
+  orientation <- match.arg(orientation)
+  if (!is.numeric(x_angle) || length(x_angle) != 1L || !is.finite(x_angle)) {
+    stop("'x_angle' must be one finite numeric value.", call. = FALSE)
+  }
 
-  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean"))) {
+  if (!inherits(object, c("meta_prop", "meta_ratio", "meta_mean",
+      "meta_generic", "meta_cor", "meta_rate"))) {
     stop(
-      "Only supports meta_prop, meta_ratio, or meta_mean objects.",
+      "Only supports fitted metapropul meta-analysis objects.",
       call. = FALSE
     )
   }
@@ -104,9 +113,9 @@ plot_heterogeneity <- function(object,
 
   k <- length(het_vals)
 
-  if (is.null(height)) {
-    height <- min(45, max(12, 0.35 * k))
-  }
+  if (is.null(width)) width <- if (orientation == "landscape") 14 else 10
+  if (is.null(height)) height <- if (orientation == "landscape") 8 else
+    min(45, max(10, 0.32 * k))
 
   plot_title <- title
 
@@ -130,7 +139,7 @@ plot_heterogeneity <- function(object,
     }
 
     if (identical(save_as, "pdf")) {
-      grDevices::pdf(filename, width = width, height = height)
+      .open_pdf_device(filename, width = width, height = height)
     } else if (identical(save_as, "png")) {
       grDevices::png(
         filename,
@@ -156,7 +165,16 @@ plot_heterogeneity <- function(object,
     on.exit(grDevices::dev.off(), add = TRUE)
   }
 
-  op <- graphics::par(mgp = c(7, 0.5, 0))
+  longest_label <- max(nchar(study_labels), na.rm = TRUE)
+  bottom_margin <- if (abs(x_angle) > 45) {
+    min(18, max(9, 5 + 0.18 * longest_label))
+  } else if (abs(x_angle) > 0) {
+    min(14, max(8, 4 + 0.14 * longest_label))
+  } else {
+    6
+  }
+  op <- graphics::par(mgp = c(3.2, 0.7, 0),
+    mar = c(bottom_margin, 5.5, if (is.null(title)) 2 else 4, 2) + 0.1)
   on.exit(graphics::par(op), add = TRUE)
 
   ylim_use <- if (identical(stat, "I2")) {
@@ -174,7 +192,7 @@ plot_heterogeneity <- function(object,
     pch = 19,
     lwd = 2,
     main = plot_title,
-    xlab = "Study omitted",
+    xlab = "",
     ylab = if (identical(stat, "I2")) {
       expression(I^2 ~ "(%)")
     } else {
@@ -188,24 +206,30 @@ plot_heterogeneity <- function(object,
 
   label_spacing <- if (k > 50L) 5L else 1L
 
-  graphics::axis(
-    side = 1,
-    at = seq.int(1L, k, by = label_spacing),
-    labels = study_labels[seq.int(1L, k, by = label_spacing)],
-    las = 2,
-    cex.axis = 0.7
-  )
+  ticks <- seq.int(1L, k, by = label_spacing)
+  if (x_angle %in% c(0, 90)) {
+    graphics::axis(side = 1, at = ticks, labels = study_labels[ticks],
+      las = if (x_angle == 90) 2 else 1, cex.axis = 0.7)
+  } else {
+    graphics::axis(side = 1, at = ticks, labels = FALSE)
+    usr <- graphics::par("usr")
+    graphics::text(ticks, usr[3] - 0.035 * diff(usr[3:4]),
+      labels = study_labels[ticks], srt = x_angle, adj = 1,
+      xpd = TRUE, cex = 0.7)
+  }
   graphics::axis(2)
+  graphics::mtext("Study omitted", side = 1,
+    line = max(3.2, bottom_margin - 1.2))
   graphics::grid()
   graphics::box()
 
   if (!identical(save_as, "viewer")) {
-    message(
+    .msg(
       "Heterogeneity plot saved to: ",
       normalizePath(filename, mustWork = FALSE)
     )
   } else {
-    message(
+    .msg(
       "Heterogeneity plot displayed in Viewer. ",
       "Use save_as = 'pdf', 'png', or 'tiff' to export."
     )

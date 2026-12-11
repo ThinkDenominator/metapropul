@@ -2,7 +2,7 @@
 % Please edit documentation in R/additional_outputs.R
 \name{table_publication_bias}
 \alias{table_publication_bias}
-\title{Tabulate publication-bias method availability}
+\title{Tabulate publication-bias diagnostics}
 \usage{
 table_publication_bias(object, output = c("gt", "data"), title = NULL)
 }
@@ -14,8 +14,12 @@ table_publication_bias(object, output = c("gt", "data"), title = NULL)
 \item{title}{Optional title.}
 }
 \value{
-A \code{gt} table or availability tibble.
+A \code{gt} table or data frame containing method availability, test
+statistics, p-values, failure reasons, and the adjusted trim-and-fill
+estimate on its documented display scale. Limit meta-analysis availability
+is reported even when no plot was requested. For trim-and-fill, \code{Statistic}
+is the number of imputed studies and no p-value is reported.
 }
 \description{
-Tabulate publication-bias method availability
+Tabulate publication-bias diagnostics
 }

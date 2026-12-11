@@ -9,7 +9,7 @@ forest_cumulative(
   title = NULL,
   layout = "RevMan5",
   prediction = FALSE,
-  overall = TRUE,
+  pooled = TRUE,
   save_as = c("viewer", "pdf", "png", "tiff"),
   filename = NULL,
   width = NULL,
@@ -18,8 +18,7 @@ forest_cumulative(
 )
 }
 \arguments{
-\item{object}{A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-object.}
+\item{object}{A fitted metapropul meta-analysis object.}
 
 \item{title}{Optional character string printed above the plot. No title is
 drawn when \code{NULL} (the default).}
@@ -28,10 +27,11 @@ drawn when \code{NULL} (the default).}
 \code{"RevMan5"} (default), \code{"JAMA"}, \code{"BMJ"}, or
 \code{"meta"}.}
 
-\item{prediction}{Logical; show a prediction interval (default \code{FALSE}).}
+\item{prediction}{Show the prediction interval (default \code{FALSE}); a
+string shows it with that row text.}
 
-\item{overall}{Logical; show the overall cumulative estimate (default
-\code{TRUE}).}
+\item{pooled}{Show the overall cumulative estimate (default \code{TRUE});
+a string shows it with that row text.}
 
 \item{save_as}{One of \code{"viewer"} (default), \code{"pdf"},
 \code{"png"}, or \code{"tiff"}.}
@@ -44,14 +44,19 @@ drawn when \code{NULL} (the default).}
 
 \item{height}{Optional plot height in inches (overrides auto-sizing).}
 
-\item{...}{Additional arguments passed to \code{meta::forest()}.}
+\item{...}{The appearance arguments of \code{\link{forest_meta}} that
+apply to a cumulative plot (\code{study}, \code{effect}, \code{ci},
+\code{axis}, \code{weight}, \code{heterogeneity}, \code{digits},
+\code{digits_weight}, \code{colour}, \code{colour_diamond},
+\code{colour_prediction}, \code{footer}), then anything else for
+\code{meta::forest()}.}
 }
 \value{
 Invisibly returns \code{TRUE}.
 }
 \description{
-Produces a cumulative forest plot from a \code{meta_ratio},
-\code{meta_mean}, or \code{meta_prop} object. Each row shows the pooled
+Produces a cumulative forest plot from any fitted metapropul meta-analysis
+object. Each row shows the pooled
 estimate after sequentially adding one more study in the order supplied.
 }
 \details{

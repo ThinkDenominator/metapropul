@@ -55,7 +55,9 @@ same review: \code{"error"}, \code{"precision"}, or \code{"first"}.}
 }
 \value{
 An \code{umbrella_primary_diagnostics} object. Its summary has one row per
-source review result and can be passed to \code{\link[=classify_umbrella]{classify_umbrella()}}.
+source review result and can be passed to \code{\link[=classify_umbrella]{classify_umbrella()}}. It records
+how the largest study was identified, whether that choice was tied, and
+why a small-study test was unavailable.
 }
 \description{
 Reconstructs diagnostics separately for every outcome--review combination.
@@ -69,3 +71,13 @@ participants are optional. Every outcome--review group must contain at
 least two unique primary studies. Studies from different reviews are never
 combined into a new pooled estimate.
 }
+
+\section{Column names}{
+
+Every argument that names a column of the data may be given unquoted or as
+a string: \code{studylab = author} and \code{studylab = "author"} are the same. A
+variable that holds a column name (\verb{col <- "author"; studylab = col}) also
+works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
+}
+

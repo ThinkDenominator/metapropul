@@ -1,0 +1,100 @@
+# metapropul
+
+> metapropul is an R package for meta-analysis in systematic reviews. One call fits a pooled model from raw study data or pre-computed effects; companion functions produce publication-ready forest plots, gt tables, subgroup analyses, meta-regression, influence diagnostics, publication-bias assessment, risk-of-bias figures and a non-pooling umbrella-review workflow. It wraps the 'meta' and 'metafor' engines and reports every exclusion, assumption and option it applied.
+
+Use this file to help a person run a meta-analysis with metapropul. Every function below is exported; argument names are exact. Column arguments are quoted column NAMES in the user's data frame, not vectors. Install from CRAN with `install.packages("metapropul")` or from GitHub with `remotes::install_github("drrubesh/metapropul")`. Site: https://drrubesh.github.io/metapropul/ ; source: https://github.com/drrubesh/metapropul.
+
+## Choosing the model function
+
+- `meta_ratio(data, event.e, n.e, event.c, n.c, studylab, measure = "OR")` — two-arm binary outcomes: odds ratio, risk ratio (`measure = "RR"`). Pre-computed ratios: `meta_ratio(data, effect =, lower =, upper =, studylab =, measure =)`; log ratio with SE: add `se =` and `effect_scale = "log"`. Hazard ratios (`measure = "HR"`) are only accepted pre-computed.
+- `meta_prop(data, event, n, studylab, sm = "PLOGIT")` — single-group proportions (prevalence, response rate). `sm = "PFT"` for Freeman–Tukey; `pool_method = "glmm"` for a logistic random-intercept model (no study weights then).
+- `meta_mean(data, mean.e, sd.e, n.e, mean.c, sd.c, n.c, studylab, measure = "MD")` — continuous outcomes; `measure = "SMD"` gives Hedges' g. Supply SDs, never variances. Pre-computed: `effect =` with `lower =`/`upper =` or `se =`.
+- `meta_generic(data, effect, se | variance | lower + upper, studylab, backtransform = "identity")` — any inverse-variance effect; use `backtransform = "exp"` for log-scale inputs (log OR, log HR) and give `measure = "OR"` etc. for labelling.
+- `meta_cor(data, cor, n, studylab)` — correlation coefficients pooled on Fisher's z.
+- `meta_rate(data, event, time, studylab, irscale = 1, irunit = "person-years")` — incidence rates; choose `irscale` (1000, 100000) so the pooled rate is not a tiny decimal.
+
+Options shared by all six: `model = "random"` or `"fixed"`; `tau_method` ("REML" default, also "DL", "PM", "ML", "HS", "SJ", "HE", "EB"); `ci_method = "HK"` (Knapp–Hartung, default) or `"classic"` (or `"KR"` for meta_generic/cor/rate); `hk_adhoc = "none"|"se"|"ci"|"iqwig6"` (ad hoc correction when the Knapp–Hartung interval collapses in homogeneous data — the function warns when that happens); `prediction_interval = TRUE`; `subgroup = "<column>"` with `subgroup_tau = "separate"|"common"` and `singleton_action = "warn"|"retain"|"omit"|"error"`; `missing_action = "exclude"|"error"`; `duplicate_action = "warn"|"error"|"make_unique"`. Binary and rate models take `incr` (continuity correction, default 0.5) and `method_incr` ("only0", "if0all", "all", "user"); `meta_ratio` also takes `allstudies = TRUE` to keep double-zero studies.
+
+Every fitted object has: `$meta` (the underlying meta object), `$table` (per-study estimate, CI, weight), `$meta.summary` (pooled estimate, CI, prediction interval), `$meta.subgroup.summary` and `$subgroup_test` when a subgroup was given, `$exclusion_log` (rows dropped and why), `$label_audit` (labels made unique), `$settings` (every effective option). `summary(fit)` prints the pooled result with interpretation notes; proportions are reported in percent, ratios and rates back-transformed.
+
+## Reporting a fitted model
+
+- `table_meta(fit, save_as = "viewer"|"docx"|"pdf", filename =)` — gt table of studies and the pooled row.
+- `forest_meta(fit, title =, rob =, save_as = "viewer"|"pdf"|"png"|"tiff", filename =, width =, height =, layout = "meta"|"RevMan5"|"BMJ")` — forest plot sized automatically for k; subgroup models get one block per level and the test for subgroup differences. `rob = <table>` draws risk-of-bias judgements as coloured cells beside any forest plot.
+- `table_subgroups(fit, output = "gt"|"data")` — subgroup estimates, prediction intervals, τ², Q and the between-subgroup test.
+- `forest_cumulative(fit)` / `table_cumulative_meta(fit)` — cumulative meta-analysis in data order (sort by year first).
+- `forest_influence(fit)` / `table_influence(fit)` — leave-one-out.
+- `plot_heterogeneity(fit, stat = "I2"|"tau2")` — leave-one-out heterogeneity.
+- `plot_baujat(fit, pooled = "auto"|"common"|"random", label_threshold = 1)`.
+- `publication_bias(fit, funnel = c("original", "contour", "trimfill", "limitmeta"), min_studies = 10, save_as =, filename =)` — Egger and Begg tests, trim-and-fill (adjusted estimate on the display scale), limit meta-analysis, funnel panels. Returns a `status` table; tests are skipped (with a message) below `min_studies`. `table_publication_bias(pb)` tabulates it. Wording is "asymmetry", never "bias present".
+- `doi_plot(fit)` — DOI plot and LFK index (needs ≥ 3 studies).
+
+## Meta-regression
+
+- `meta_reg(fit, data, ~ moderator1 + moderator2, studylab =, reference_levels = c(var = "level"), center = TRUE|"var", scale = TRUE|"var", test = "z"|"knha", method = "REML", min_studies_per_parameter = 10)` — fits `metafor::rma()` on the study effects; warns when studies per coefficient are few. `summary(reg)` reports coefficients, R² analog, QM and QE.
+- `table_meta_reg(reg, backtransform = TRUE, include_tests = TRUE, save_as =)`; `predict_meta_reg(reg, newdata, scale = "auto"|"response"|"model")`; `diagnose_meta_reg(reg, vif_threshold = 5)` (VIF, condition indices, Cook's distance, flags); `bubble_plot(reg, moderator =)`; `plot_meta_reg(reg, type = "bubble"|"residual"|"fitted"|"influence")`.
+
+## Risk of bias and critical appraisal
+
+- `list_appraisal_tools()` — 17 built-in tools (ROB2, ROBINS_I, QUADAS2, QUIPS, ROBIS, NOS_COHORT, NOS_CASE_CONTROL, JBI_*, CASP_*). `appraisal_template(tool, studies)` returns a data frame with the exact item columns and allowed judgements to fill in.
+- `validate_appraisal(rob_data, studylab, tool)`, `plot_appraisal(...)` (traffic light), `plot_appraisal_summary(...)` (stacked bars), `summarise_appraisal(...)` (counts per domain).
+- Any table with one row per study and one column per domain: `plot_rob(rob)`, `plot_rob_summary(rob, missing_denominator = "all"|"assessed")`, `validate_rob(rob)`. The study column, the domains and the judgement scale (RoB 2, ROBINS-I, QUADAS-2, Yes/No/Unclear, NOS stars, Good/Fair/Poor) are recognised; `studylab =`, `domains =`, `tool =`, `levels =`, `colours =` are there for the ambiguous case. Name the overall column "overall". Both figures carry a caption naming the tool; domain names longer than 16 characters appear as D1, D2, … on the axis and in full in the caption (`domain_labels =` to word them, `caption = FALSE` to drop it).
+- `forest_meta(fit, rob = rob)` — forest plot with coloured judgement columns, the tool named in the heading ("RoB 2", "JBI (prevalence)") and a two-line key under the plot (domains as A, B, …, O = overall; then the symbols). Tool settings go through `...`: `tool =`, `domains =`, `studylab =`, `domain_labels = c(D1 = "...")`, `missing_action =`. Study labels must match the fitted model exactly. `appraisal_template(fit)` writes the RoB 2 table to fill in, one row per fitted study. Drawing more than a few domains depends on the installed 'meta' version; the function says so rather than failing silently.
+
+## Umbrella reviews (no pooling across reviews)
+
+Workflow: `umbrella_review()` → `diagnose_umbrella_primary()` (optional) → `classify_umbrella()` → `grade_umbrella()` → `assess_review_quality()` → `table_umbrella()` / `plot_umbrella()`; overlap: `study_overlap()` → `plot_study_overlap()` → `sensitivity_umbrella_overlap()`.
+
+- `umbrella_review(data, outcome, review, effect, lower, upper, studies =, participants =, i2 =, p_value =, pred_lower =, pred_upper =, year =, quality =, risk_of_bias =, certainty =, measure =, effect_scale = "ratio"|"identity")` — one row per reported meta-analysis result. Text p-values such as "<0.001" are read (with a message); I² must be in percent.
+- `diagnose_umbrella_primary(data, outcome, review, study, effect, lower, upper, participants =)` — per-review largest-study p, small-study (Egger, needs ≥ 10 primary studies) and excess-significance tests from the primary studies inside each review.
+- `classify_umbrella(umb, diagnostics = NULL)` — Ioannidis-style Class I–IV; without diagnostics nothing can exceed Class IV and `CriteriaUnavailable` says why.
+- `grade_umbrella(umb, starting_certainty, risk_of_bias =, inconsistency =, indirectness =, imprecision =, publication_bias =, upgrade =, rationale =, assessor =)` — judgements are given as a value, a vector, or a column name; nothing is inferred.
+- `assess_review_quality(umb, tool = "AMSTAR2"|"ROBIS", overall =)`.
+- `table_umbrella(umb, classification =, grade =, save_as =)`, `plot_umbrella(umb, classification =)`.
+- `study_overlap(data, review, study, outcome = NULL, included = NULL)` — citation matrix, corrected covered area (CCA), Jaccard; `plot_study_overlap(ov, type = "citation_matrix"|"jaccard"|"cca"|"cca_summary")`; `sensitivity_umbrella_overlap(umb, overlap =, strategies = c("highest_quality", "most_recent", "most_comprehensive", "lowest_risk_of_bias", "largest_participant_count", "lowest_overlap", "user_selected"), user_selected = c(Outcome = "Review"))`.
+
+## Minimal example
+
+```r
+library(metapropul)
+data(dat_bcg)                                   # 13 BCG vaccine trials
+dat_bcg$ncon <- dat_bcg$cpos + dat_bcg$cneg     # control total = events + non-events
+fit <- meta_ratio(dat_bcg, "tpos", "npos", "cpos", "ncon",
+                  studylab = "author", measure = "OR",
+                  subgroup = "alloc", duplicate_action = "make_unique")
+summary(fit)
+forest_meta(fit, save_as = "pdf", filename = "bcg-forest.pdf")
+table_meta(fit, save_as = "docx", filename = "bcg-table.docx")
+publication_bias(fit)
+reg <- meta_reg(fit, dat_bcg, ~ ablat, studylab = "author")
+bubble_plot(reg)
+```
+
+## Bundled teaching datasets
+
+`dat_bcg` (2×2 counts + latitude, year, allocation), `Olkin95` (70 trials), `Fleiss1993bin`, `cisapride` (proportions), `dat_normand1999` and `amlodipine` (continuous; amlodipine reports variances), `Pagliaro1992` (log OR + SE), `lungcancer` (rates), `caffeine` (with RoB 2 judgements). Umbrella review: `umbrella_reviews` (reported results, one row per review × outcome), `umbrella_overlap` (review–study membership for `study_overlap()`), `umbrella_primary` (primary-study estimates for `diagnose_umbrella_primary()`) — synthetic, linked by `review` and `outcome`.
+
+## Things a user is likely to get wrong
+
+- Column names may be given unquoted or as strings (`studylab = author` or `studylab = "author"`); a numeric subgroup column is treated as categories and warns.
+- Control totals for `meta_ratio` are the control sample size, not non-events.
+- SDs, not variances, for `meta_mean`.
+- A standard error for a ratio must come with `effect_scale = "log"` and the log effect.
+- Studies with a missing subgroup value are excluded from the whole analysis (stated in a warning).
+- Knapp–Hartung intervals can collapse when studies are homogeneous; the function warns — use `hk_adhoc = "se"` or `ci_method = "classic"`.
+- `publication_bias()` needs `min_studies` (default 10) studies; proportion fits must use `sm = "PLOGIT"`.
+- Choose `irscale` for rates; per person-year rates are tiny.
+- I² is the percentage of total variability in the observed effects due to between-study heterogeneity, not the amount of heterogeneity (that is τ²) and not a test (Q); judge heterogeneity by τ² and the prediction interval.
+
+## Documentation
+
+- Function reference: https://drrubesh.github.io/metapropul/reference/
+- Getting started: https://drrubesh.github.io/metapropul/articles/metapropul-intro.html
+- Input data formats: https://drrubesh.github.io/metapropul/articles/input-data-formats.html
+- Case studies: ratio (BCG), proportion + regression, mean + appraisal, additional models: https://drrubesh.github.io/metapropul/articles/
+- Umbrella reviews: https://drrubesh.github.io/metapropul/articles/umbrella-reviews.html
+- Changelog: https://drrubesh.github.io/metapropul/news/
+
+## Customising forest plots
+
+`forest_labels(fit)` lists the headers a model has. Each is a plain argument of `forest_meta()`, `forest_cumulative()` and `forest_influence()`: `forest_meta(fit, study = "Trial", experimental = "BCG", effect = "Odds ratio", pooled = "Overall (95% CI)", weight = FALSE, heterogeneity = FALSE, prediction = FALSE, digits = 2, digits_weight = 0, colour = "black", colour_prediction = "darkred", sort = "effect"|"study"|"weight"|"data"|<vector>, footer = "...")`. `weight`, `pooled` and `prediction` take a string (rename) or FALSE (hide). `forest_meta(fit, rob = rob)` draws risk-of-bias judgements beside the plot; the study column, domains and scale are recognised from the table. No `list()` anywhere.

@@ -1,50 +1,167 @@
 ---
-title: "Getting started with metapropul"
+title: "Get started: a five-minute tour"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Getting started with metapropul}
+  %\VignetteIndexEntry{Get started: a five-minute tour}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-`metapropul` provides one workflow from model fitting to publication-ready
-reporting. Rather than repeat isolated function examples, the documentation is
-organised around reproducible case studies using datasets bundled with the
-package.
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 9,
+  fig.height = 6, out.width = "100%", message = FALSE, warning = FALSE)
+```
+
+This tour fits one meta-analysis and produces every output a manuscript
+needs.
 
 ```{r}
 library(metapropul)
 ```
 
-## Choose a case study
+## 1. Your data
 
-1. [BCG vaccine effectiveness](case-ratio-bcg.html) uses `meta_ratio()` and
-   demonstrates subgroup analysis, fixed and random effects, tables, forest
-   plots, cumulative and influence analyses, heterogeneity, and publication
-   bias.
-2. [Tuberculosis event proportions and meta-regression](case-proportion-regression.html)
-   uses `meta_prop()` and demonstrates transformations, subgroup analysis,
-   moderator preprocessing, Knapp--Hartung inference, predictions,
-   collinearity, influence diagnostics, and all regression plots.
-3. [Continuous outcomes and study appraisal](case-mean-appraisal.html) uses
-   `meta_mean()` and demonstrates MD/SMD models, cumulative and influence
-   results, DOI assessment, and risk-of-bias figures.
-4. [Umbrella reviews without pooling meta-analyses](umbrella-reviews.html)
-   covers credibility classification, GRADE recording, review quality,
-   primary-study diagnostics, overlap, and selection sensitivity.
+One row per study. For a binary outcome in two groups you need the events and
+totals of each arm; metapropul derives the rest. The bundled `dat_bcg` holds
+13 trials of BCG vaccination against tuberculosis.
 
-## Shared design
+```{r}
+dat_bcg$ncon <- dat_bcg$cpos + dat_bcg$cneg
+head(dat_bcg[, c("author", "year", "tpos", "npos", "cpos", "ncon", "alloc", "ablat")])
+```
 
-Core analysis objects can be passed directly to the package's table and plot
-functions. Study labels are matched explicitly in meta-regression, subgroup
-results are taken from the fitted meta-analysis object, and ratio/proportion
-outputs are back-transformed for interpretation.
+Other data types (means and SDs, single proportions, correlations, rates,
+pre-computed effects with confidence intervals) are described in
+[Preparing CSV and Excel data](input-data-formats.html).
 
-Subgroup analysis is opt-in. All core functions default to `subgroup = NULL`,
-and the GUI displays **None** even when the uploaded or bundled dataset contains
-a possible subgroup column. This prevents an unintended subgroup model from
-being fitted simply because such a column exists.
+## 2. Fit
 
-The repository also provides non-vignette audit scripts under
-`tools/manual_cases/`. These save every table and figure to disk and perform
-explicit structural checks.
+```{r}
+fit <- meta_ratio(dat_bcg, tpos, npos, cpos, ncon, studylab = author)
+summary(fit)
+```
+
+Column names are given as they are, unquoted or quoted: events and totals
+of the two arms in order, then the study label. Defaults are the ones a
+methodologist would choose today: odds ratio, random effects, REML τ², the
+Knapp–Hartung interval and a prediction interval; change them with
+`measure =`, `model =`, `tau_method =`, `ci_method =`. Two trials share the
+label "Rosenthal et al": the second becomes "Rosenthal et al (2)" in every
+output, and the summary says so.
+
+## 3. Forest plot and table
+
+```{r forest, fig.height = 6.5}
+forest_meta(fit)
+```
+
+```{r table}
+table_meta(fit)
+```
+
+Both export with `save_as =` (`"pdf"`, `"png"`, `"tiff"` for figures;
+`"docx"`, `"pdf"` for tables) and `filename =`. The plot's headers, group
+names, pooled-row text, axis label, visible elements, decimals and colours are
+all changeable by meaning:
+
+```{r forest-custom, fig.height = 6.5}
+forest_meta(fit, study = "Trial", events = "TB cases", total = "N",
+  experimental = "BCG", control = "No BCG", pooled = "Overall (95% CI)",
+  weight = FALSE, digits = 2, colour = "black", sort = "effect")
+```
+
+Every setting is one argument named for the thing it changes;
+`forest_labels(fit)` lists the headers a model has.
+
+## 4. Does the effect differ between kinds of trials?
+
+A subgroup is a model option, not an afterthought: the pooled model is refitted
+with the grouping, and the test for subgroup differences is reported.
+
+```{r}
+sub <- meta_ratio(dat_bcg, tpos, npos, cpos, ncon, studylab = author, subgroup = alloc)
+table_subgroups(sub)
+```
+
+```{r forest-sub, fig.height = 8}
+forest_meta(sub)
+```
+
+For a continuous moderator use meta-regression:
+
+```{r}
+reg <- meta_reg(fit, dat_bcg, ~ ablat, studylab = "author")
+table_meta_reg(reg)
+```
+
+```{r bubble, fig.height = 5.5}
+plot_meta_reg(reg, type = "bubble")
+```
+
+## 5. Is the result robust?
+
+```{r influence, fig.height = 6.5}
+forest_influence(fit)
+```
+
+```{r baujat, fig.height = 6}
+plot_baujat(fit)
+```
+
+`forest_cumulative()`, `table_influence()`, `table_cumulative_meta()` and
+`plot_heterogeneity()` give the other views of the same model.
+
+## 6. Small-study effects
+
+```{r bias, fig.height = 7}
+pb <- publication_bias(fit, funnel = "contour")
+table_publication_bias(pb)
+```
+
+The tests are reported as what they are — tests of funnel asymmetry — and the
+trim-and-fill and limit meta-analysis estimates as sensitivity analyses, never
+as "publication bias present or absent".
+
+## 7. Risk of bias
+
+Reviewer judgements are imported one row per study and one column per domain
+of the tool (RoB 2, ROBINS-I, QUADAS-2, NOS, AMSTAR 2, ROBIS, or your own).
+`appraisal_template()` writes the template to fill in.
+
+```{r rob, fig.height = 5.5}
+rob <- appraisal_template(fit)          # RoB 2, one row per fitted study
+set.seed(1)
+rob[-1] <- lapply(rob[-1], function(x) sample(c("Low", "Some concerns", "High"), length(x), TRUE))
+plot_rob(rob)
+```
+
+```{r forest-rob, fig.height = 6.5}
+forest_meta(fit, rob = rob[, 1:4])
+```
+
+The study column, the domains and the judgement scale are recognised from the
+table; the labels are checked so that no judgement lands on the wrong estimate.
+Every appraisal figure names the tool and spells the domains out — the
+traffic-light plot in its caption, the combined forest plot in its column
+heading ("RoB 2") and a two-line key under the plot (the domains as A, B, …
+and O for the overall judgement; then what +, ? and − mean). Checklists such
+as the JBI or Newcastle–Ottawa instruments get the same treatment with their
+own scales: `appraisal_template(fit, tool = "JBI_PREVALENCE")`, then
+`forest_meta(fit, rob = rob, tool = "JBI_PREVALENCE")`; `list_appraisal_tools()`
+lists every tool.
+
+## 8. Reporting
+
+Every function that draws or tabulates takes `save_as =` and `filename =`.
+In an R Markdown or Quarto document the tables render as tables and the plots
+as figures, as on this page. In the app, the Report stage writes the whole
+session as an R script or a Quarto document.
+
+## Where next
+
+- [Binary outcomes: the BCG trials in full](case-ratio-bcg.html)
+- [Proportions and meta-regression](case-proportion-regression.html)
+- [Continuous outcomes and risk of bias](case-mean-appraisal.html)
+- [Correlations, rates and generic effects](case-additional-models.html)
+- [Umbrella reviews](umbrella-reviews.html)
+- [The app](app.html)

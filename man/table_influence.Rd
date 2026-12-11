@@ -13,8 +13,7 @@ table_influence(
 )
 }
 \arguments{
-\item{object}{A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-object.}
+\item{object}{A fitted metapropul meta-analysis object.}
 
 \item{title}{Optional character string for the table title. No title is
 added when \code{NULL} (the default).}
@@ -33,7 +32,7 @@ A \code{gt} table, invisibly if saved to file.
 }
 \description{
 Produces a publication-ready table of leave-one-out pooled estimates from a
-\code{meta_ratio}, \code{meta_mean}, or \code{meta_prop} object.
+any fitted metapropul meta-analysis object.
 }
 \examples{
 \donttest{

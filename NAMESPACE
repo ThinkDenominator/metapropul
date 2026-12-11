@@ -7,6 +7,7 @@ S3method(print,meta_prop)
 S3method(print,meta_rate)
 S3method(print,meta_ratio)
 S3method(print,meta_reg)
+S3method(print,metapropul_limitmeta)
 S3method(print,umbrella_review)
 S3method(summary,meta_cor)
 S3method(summary,meta_generic)
@@ -15,6 +16,7 @@ S3method(summary,meta_prop)
 S3method(summary,meta_rate)
 S3method(summary,meta_ratio)
 S3method(summary,meta_reg)
+export(appraisal_template)
 export(assess_review_quality)
 export(bubble_plot)
 export(classify_umbrella)
@@ -23,9 +25,10 @@ export(diagnose_umbrella_primary)
 export(doi_plot)
 export(forest_cumulative)
 export(forest_influence)
+export(forest_labels)
 export(forest_meta)
-export(forest_rob)
 export(grade_umbrella)
+export(list_appraisal_tools)
 export(meta_cor)
 export(meta_generic)
 export(meta_mean)
@@ -33,7 +36,8 @@ export(meta_prop)
 export(meta_rate)
 export(meta_ratio)
 export(meta_reg)
-export(metapropul_app)
+export(plot_appraisal)
+export(plot_appraisal_summary)
 export(plot_baujat)
 export(plot_heterogeneity)
 export(plot_meta_reg)
@@ -45,6 +49,7 @@ export(predict_meta_reg)
 export(publication_bias)
 export(sensitivity_umbrella_overlap)
 export(study_overlap)
+export(summarise_appraisal)
 export(table_cumulative_meta)
 export(table_influence)
 export(table_meta)
@@ -53,34 +58,36 @@ export(table_publication_bias)
 export(table_subgroups)
 export(table_umbrella)
 export(umbrella_review)
+export(validate_appraisal)
 export(validate_rob)
 importFrom(dplyr,bind_rows)
-importFrom(ggplot2,aes)
-importFrom(ggplot2,coord_equal)
-importFrom(ggplot2,coord_flip)
-importFrom(ggplot2,element_blank)
-importFrom(ggplot2,element_text)
-importFrom(ggplot2,geom_col)
-importFrom(ggplot2,geom_tile)
-importFrom(ggplot2,ggplot)
-importFrom(ggplot2,labs)
-importFrom(ggplot2,scale_fill_manual)
-importFrom(ggplot2,scale_y_continuous)
-importFrom(ggplot2,theme)
-importFrom(ggplot2,theme_minimal)
+importFrom(ggplot2,
+  aes,
+  coord_flip,
+  geom_col,
+  ggplot,
+  labs,
+  scale_fill_manual,
+  scale_y_continuous,
+  theme_minimal
+)
 importFrom(grDevices,adjustcolor)
-importFrom(graphics,abline)
-importFrom(graphics,axis)
-importFrom(graphics,box)
-importFrom(graphics,grid)
-importFrom(graphics,mtext)
-importFrom(graphics,par)
-importFrom(graphics,plot)
-importFrom(graphics,text)
-importFrom(stats,complete.cases)
-importFrom(stats,plogis)
-importFrom(stats,qnorm)
-importFrom(stats,sd)
-importFrom(stats,update)
+importFrom(graphics,
+  abline,
+  axis,
+  box,
+  grid,
+  mtext,
+  par,
+  plot,
+  text
+)
+importFrom(stats,
+  complete.cases,
+  plogis,
+  qnorm,
+  sd,
+  update
+)
 importFrom(tibble,tibble)
 importFrom(tidyselect,all_of)

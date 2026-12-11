@@ -40,9 +40,10 @@ test_that("optional gt headings are absent unless explicitly requested", {
 test_that("forest row reservations protect axes and statistics", {
   expect_equal(metapropul:::.forest_bottom_rows(2), 2L)
   expect_equal(metapropul:::.forest_bottom_rows(10), 2L)
-  expect_equal(metapropul:::.forest_bottom_rows(50), 3L)
-  expect_equal(metapropul:::.forest_bottom_rows(200), 3L)
-  expect_equal(metapropul:::.forest_bottom_rows(13, TRUE), 3L)
+  expect_equal(metapropul:::.forest_bottom_rows(11), 4L)
+  expect_equal(metapropul:::.forest_bottom_rows(50), 4L)
+  expect_equal(metapropul:::.forest_bottom_rows(200), 4L)
+  expect_equal(metapropul:::.forest_bottom_rows(13, TRUE), 4L)
 })
 
 test_that("automatic sizing remains usable through 200 studies", {
@@ -55,6 +56,6 @@ test_that("automatic sizing remains usable through 200 studies", {
   expect_true(all(diff(heights) >= 0))
   expect_true(all(diff(fonts) <= 0))
   expect_true(all(diff(spacing) <= 0))
-  expect_gte(sizes[[5]]$height, 30)
-  expect_lte(sizes[[5]]$fontsize, 6)
+  expect_gte(sizes[[5]]$height, 43)
+  expect_gte(sizes[[5]]$fontsize, 9)
 })

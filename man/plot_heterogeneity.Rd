@@ -10,14 +10,15 @@ plot_heterogeneity(
   title = NULL,
   save_as = c("viewer", "pdf", "png", "tiff"),
   filename = NULL,
-  width = 10,
+  width = NULL,
   height = NULL,
+  x_angle = 90,
+  orientation = c("portrait", "landscape"),
   ...
 )
 }
 \arguments{
-\item{object}{A \code{meta_prop}, \code{meta_ratio}, or \code{meta_mean}
-object.}
+\item{object}{A fitted metapropul meta-analysis object.}
 
 \item{stat}{\code{"I2"} (default) or \code{"tau2"}.}
 
@@ -29,8 +30,13 @@ drawn when \code{NULL} (the default).}
 
 \item{filename}{Optional file name for saving.}
 
-\item{width, height}{Export dimensions in inches. Default width is 10; height
-is chosen automatically if \code{NULL}.}
+\item{width, height}{Export dimensions in inches, chosen automatically when
+\code{NULL}.}
+
+\item{x_angle}{Numeric angle in degrees for study labels on the x-axis.}
+
+\item{orientation}{Either \code{"portrait"} or \code{"landscape"}; controls automatic
+export dimensions without overriding explicit \code{width} or \code{height}.}
 
 \item{...}{Additional arguments passed to \code{graphics::plot()}.}
 }

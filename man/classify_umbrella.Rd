@@ -33,5 +33,8 @@ Review results with criterion flags and \code{EvidenceClass}.
 }
 \description{
 Applies an Ioannidis-style quantitative evidence classification to each
-reported meta-analysis separately. This is not GRADE, AMSTAR 2, or ROBIS.
+reported meta-analysis separately. When a source p-value is unavailable, a
+two-sided normal-approximation p-value is reconstructed from the reported
+95\% confidence interval on the declared effect scale. This is not GRADE,
+AMSTAR 2, or ROBIS.
 }

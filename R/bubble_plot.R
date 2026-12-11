@@ -80,7 +80,7 @@ bubble_plot <- function(meta_reg_object,
     )
     if (save_as == "viewer") {
       print(plot)
-      message(
+      .msg(
         "Bubble plot displayed in Viewer. Use save_as = 'pdf', 'png', ",
         "or 'tiff' to export."
       )
@@ -134,7 +134,7 @@ bubble_plot <- function(meta_reg_object,
           )
         }
         if (length(matches) > 1) {
-          message(
+          .msg(
             "Multiple matches for '", moderator,
             "'. Using: ", mod_cols[matches[1L]]
           )
@@ -176,7 +176,7 @@ bubble_plot <- function(meta_reg_object,
       ))
     }
     if (save_as == "pdf") {
-      grDevices::pdf(filename, width = out_width, height = out_height)
+      .open_pdf_device(filename, width = out_width, height = out_height)
     } else if (save_as == "png") {
       grDevices::png(filename,
         width = out_width, height = out_height,
@@ -201,7 +201,7 @@ bubble_plot <- function(meta_reg_object,
 
   # -- Draw panels ---------------------------------------------------------------
   for (term in terms_to_plot) {
-    message("Plotting: ", term$name)
+    .msg("Plotting: ", term$name)
     tryCatch(
       metafor::regplot(model, mod = term$index, ...),
       error = function(e) {
@@ -225,12 +225,12 @@ bubble_plot <- function(meta_reg_object,
   }
 
   if (save_as != "viewer") {
-    message(sprintf(
+    .msg(sprintf(
       "Bubble plot saved to: %s",
       normalizePath(filename, mustWork = FALSE)
     ))
   } else {
-    message("Bubble plot displayed in Viewer. Use save_as = 'pdf', 'png', or 'tiff' to export.")
+    .msg("Bubble plot displayed in Viewer. Use save_as = 'pdf', 'png', or 'tiff' to export.")
   }
 
   invisible(TRUE)

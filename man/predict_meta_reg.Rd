@@ -43,3 +43,4 @@ Prediction data use one row per requested moderator combination and must
 contain the same moderator column names, types, and categorical levels used
 to fit \code{object}. They do not require effect estimates or study labels.
 }
+

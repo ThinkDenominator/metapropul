@@ -1,12 +1,10 @@
-#' DOI plot for publication bias (small meta-analyses)
+#' DOI plot and LFK index for funnel asymmetry
 #'
 #' Displays a DOI plot and LFK index using \code{metasens::doiplot()}.
-#' Recommended for meta-analyses with fewer than 10 studies, where Egger's
-#' and Begg's tests have low power. For larger analyses, use
-#' \code{publication_bias()} instead.
+#' This is a complementary asymmetry diagnostic and should not be interpreted
+#' as proof of publication bias.
 #'
-#' @param object A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop}
-#'   object.
+#' @param object Any supported metapropul meta-analysis object.
 #' @param title Optional character string for the plot title. No title is
 #'   drawn when `NULL` (the default).
 #' @param save_as One of \code{"viewer"} (default), \code{"pdf"},
@@ -17,7 +15,8 @@
 #' @param width,height Plot dimensions in inches (default 7\,x\,7).
 #' @param ... Additional arguments passed to \code{metasens::doiplot()}.
 #'
-#' @return Invisibly returns \code{NULL}.
+#' @return Invisibly returns the `metasens::lfkindex()` result used to draw the
+#'   plot.
 #'
 #' @examples
 #' \donttest{
@@ -47,8 +46,9 @@ doi_plot <- function(object,
     stop("The 'metasens' package is required.", call. = FALSE)
   }
 
-  if (!inherits(object, c("meta_ratio", "meta_mean", "meta_prop"))) {
-    stop("Only supports meta_ratio, meta_mean, or meta_prop objects.",
+  if (!inherits(object, c("meta_ratio", "meta_mean", "meta_prop",
+      "meta_generic", "meta_cor", "meta_rate"))) {
+    stop("Only supports metapropul meta-analysis objects.",
       call. = FALSE
     )
   }
@@ -56,15 +56,16 @@ doi_plot <- function(object,
   meta_obj <- object$meta
   k <- meta_obj$k
 
-  message("\nDOI Plot for Publication Bias")
-  message("--------------------------------")
-  message("Total studies included: ", k)
+  .msg("\nDOI Plot for Publication Bias")
+  .msg("--------------------------------")
+  .msg("Total studies included: ", k)
 
-  if (k >= 10) {
-    message("Note: DOI plots are primarily used for meta-analyses with fewer than 10 studies.")
-    message("Use publication_bias() for larger analyses.")
-    return(invisible(NULL))
+  if (!is.numeric(k) || length(k) != 1L || !is.finite(k) || k < 3L) {
+    stop("A DOI plot requires at least three studies.", call. = FALSE)
   }
+  lfk <- tryCatch(metasens::lfkindex(meta_obj$TE, meta_obj$seTE),
+    error = function(e) stop("Failed to calculate the LFK index: ",
+      conditionMessage(e), call. = FALSE))
 
   # -- Device -------------------------------------------------------------------
   if (save_as != "viewer") {
@@ -79,7 +80,7 @@ doi_plot <- function(object,
       ))
     }
     if (save_as == "pdf") {
-      grDevices::pdf(filename, width = width, height = height)
+      .open_pdf_device(filename, width = width, height = height)
     } else if (save_as == "png") {
       grDevices::png(filename,
         width = width, height = height,
@@ -103,8 +104,8 @@ doi_plot <- function(object,
   graphics::par(mar = c(5, 5, 4, 2))
 
   tryCatch(
-    metasens::doiplot(meta_obj$TE, meta_obj$seTE,
-      xlab = "Effect Size", lfkindex = TRUE, ...
+    metasens::doiplot(lfk,
+      xlab = .contour_xlab(object), lfkindex = TRUE, ...
     ),
     error = function(e) message("Failed to generate DOI plot: ", e$message)
   )
@@ -117,13 +118,13 @@ doi_plot <- function(object,
 
   # -- Close ---------------------------------------------------------------------
   if (save_as != "viewer") {
-    message(sprintf(
+    .msg(sprintf(
       "DOI plot saved to: %s",
       normalizePath(filename, mustWork = FALSE)
     ))
   } else {
-    message("DOI plot displayed in Viewer. Use save_as = 'pdf', 'png', or 'tiff' to export.")
+    .msg("DOI plot displayed in Viewer. Use save_as = 'pdf', 'png', or 'tiff' to export.")
   }
 
-  invisible(NULL)
+  invisible(lfk)
 }

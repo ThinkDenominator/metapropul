@@ -97,9 +97,62 @@ test_that("meta_prop: subgroup estimates are percentages", {
 
 test_that("meta_prop: PFT tables use the double-arcsine inverse", {
   expected <- metapropul:::.backtransform_prop(
-    .fix_prop_pft$meta$TE, "PFT"
+    .fix_prop_pft$meta$TE, "PFT", n = .fix_prop_pft$meta$n
   ) * 100
   expect_equal(.fix_prop_pft$table$Proportion, expected)
+})
+
+test_that("meta_prop PFT pooled results use the exact harmonic-mean inverse", {
+  d <- data.frame(event = c(0, 1, 5, 20, 100),
+    n = c(10, 20, 50, 100, 100), study = paste0("E", 1:5))
+  fit <- suppressWarnings(meta_prop(d, "event", "n", "study", sm = "PFT",
+    ci_method = "classic"))
+  harmonic <- metapropul:::.harmonic_n(d$n)
+  expect_equal(fit$meta.summary$Estimate / 100,
+    meta::backtransf(fit$meta$TE.random, sm = "PFT", n = harmonic),
+    tolerance = 1e-12)
+  expect_equal(fit$table$Proportion / 100,
+    meta::backtransf(fit$meta$TE, sm = "PFT", n = d$n),
+    tolerance = 1e-12)
+})
+
+test_that("meta_prop audits impossible and non-whole counts", {
+  d <- data.frame(study = paste0("I", 1:7),
+    event = c(0, 10, -1, 11, 1.5, 2, 3),
+    n = c(10, 10, 10, 10, 10, 0, 10.5))
+  expect_warning(
+    fit <- meta_prop(d, "event", "n", "study", ci_method = "classic"),
+    "invalid counts"
+  )
+  expect_equal(fit$analysis_data$study, c("I1", "I2"))
+  expect_setequal(fit$exclusion_log$OriginalStudy, paste0("I", 3:7))
+  expect_error(meta_prop(d, "event", "n", "study",
+    missing_action = "error"), "invalid counts")
+})
+
+test_that("meta_prop subgroup test follows the requested model", {
+  random <- suppressWarnings(meta_prop(dat_bcg, "tpos", "npos", "author",
+    "alloc", model = "random", duplicate_action = "make_unique"))
+  fixed <- suppressWarnings(meta_prop(dat_bcg, "tpos", "npos", "author",
+    "alloc", model = "fixed", duplicate_action = "make_unique"))
+  expect_match(random$subgroup_test$method, "random-effects")
+  expect_match(fixed$subgroup_test$method, "common-effect")
+  expect_equal(fixed$subgroup_test$statistic, fixed$meta$Q.b.common)
+  expect_equal(fixed$subgroup_test$p.value, fixed$meta$pval.Q.b.common)
+})
+
+test_that("meta_prop exposes continuity correction settings", {
+  d <- data.frame(event = c(0, 1, 9, 10), n = rep(10, 4),
+    study = paste0("B", 1:4))
+  fit <- meta_prop(d, "event", "n", "study", incr = 0.25,
+    method_incr = "only0", ci_method = "classic")
+  ref <- meta::metaprop(d$event, d$n, studlab = d$study, sm = "PLOGIT",
+    method = "Inverse", incr = 0.25, method.incr = "only0",
+    method.tau = "REML", method.random.ci = "classic",
+    random = TRUE, common = FALSE, prediction = TRUE, backtransf = TRUE)
+  expect_equal(fit$meta$TE, ref$TE)
+  expect_equal(fit$meta$TE.random, ref$TE.random)
+  expect_equal(fit$settings$continuity_correction, 0.25)
 })
 
 test_that("meta_prop: subgroup analysis rejects a single observed level", {
@@ -132,7 +185,7 @@ test_that("meta_prop: subgroup missing assignments are audited or rejected", {
   expect_error(
     meta_prop(missing_group, "tpos", "npos", subgroup = "group",
       missing_action = "error"),
-    "contain missing analysis data"
+    "contain missing or non-finite analysis data"
   )
 })
 
@@ -161,8 +214,7 @@ test_that("meta_prop: errors when studylab column is missing", {
 })
 
 test_that("meta_prop: verbose = TRUE produces startup message", {
-  expect_message(
-    meta_prop(dat_bcg, event = "tpos", n = "npos", verbose = TRUE),
+  expect_message(with_messages(meta_prop(dat_bcg, event = "tpos", n = "npos", verbose = TRUE)),
     "Starting"
   )
 })
@@ -190,9 +242,10 @@ test_that("summary.meta_prop: Q statistic is printed", {
   expect_match(out, "Q = ")
 })
 
-test_that("summary.meta_prop: I2 note uses correct statistical language", {
+test_that("summary prints results without interpretation boilerplate", {
   out <- capture_output(summary(.fix_prop))
-  expect_match(out, "proportion of total observed variability")
+  expect_match(out, "I\u00b2 = ")
+  expect_false(grepl("percentage of total variability|should not be used alone|Caveats", out))
 })
 
 test_that("summary.meta_prop: PLOGIT note is present for PLOGIT models", {
@@ -211,9 +264,12 @@ test_that("summary.meta_prop: fixed model note is printed", {
 })
 
 test_that("summary.meta_prop handles GLMM heterogeneity test vectors", {
-  fit <- meta_prop(
-    dat_bcg, event = "tpos", n = "npos", studylab = "author",
-    pool_method = "glmm", duplicate_action = "make_unique"
-  )
+  # The GLMM fit also emits the Knapp-Hartung width caution for this data set;
+  # collect every warning and assert on the one under test.
+  warned <- testthat::capture_warnings(fit <- meta_prop(
+      dat_bcg, event = "tpos", n = "npos", studylab = "author",
+      pool_method = "glmm", duplicate_action = "make_unique"
+    ))
+  expect_true(any(grepl("weights are not defined", warned)))
   expect_output(summary(fit), "Q = ")
 })

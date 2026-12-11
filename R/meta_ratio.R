@@ -4,12 +4,15 @@
 #' event-count data or pre-computed study-level effect estimates with
 #' confidence intervals, or log-ratio estimates with standard errors.
 #'
-#' Two input formats are supported:
+#' Four input arrangements are supported:
 #' \itemize{
 #'   \item Raw 2 x 2 data using \code{event.e}, \code{n.e},
 #'   \code{event.c}, and \code{n.c}
-#'   \item Pre-computed effect sizes using \code{effect}, \code{lower},
-#'   and \code{upper}
+#'   \item Reported OR, RR, or HR values and confidence limits using
+#'   \code{effect}, \code{lower}, and \code{upper} on the ratio scale
+#'   \item Log OR, log RR, or log HR values and confidence limits using
+#'   \code{effect}, \code{lower}, and \code{upper}, with
+#'   \code{effect_scale = "log"}
 #'   \item Log OR, log RR, or log HR estimates using \code{effect} and
 #'   \code{se}, with \code{effect_scale = "log"}
 #' }
@@ -42,8 +45,10 @@
 #' @param upper Character string giving the column name for the upper
 #'   confidence interval bound of the pre-computed effect estimate.
 #' @param se Optional character string giving the standard-error column for a
-#'   pre-computed log ratio. When supplied, set `effect_scale = "log"` and do
-#'   not supply `lower` or `upper`.
+#'   pre-computed log ratio. Standard errors must be finite and strictly
+#'   positive. When supplied, set `effect_scale = "log"` and do not supply
+#'   `lower` or `upper`. A standard error reported for an untransformed ratio
+#'   must not be passed here because its scale is ambiguous.
 #' @param effect_scale Scale of pre-computed `effect`, `lower`, and `upper`:
 #'   `"ratio"` (default) for OR/RR/HR values, or `"log"` for log OR/log RR/log
 #'   HR values. Standard-error input is supported only on the log scale.
@@ -60,6 +65,7 @@
 #'   observed subgroup column. At least two observed levels are required.
 #'   Singleton levels are retained with a warning. The default `NULL` performs
 #'   no subgroup analysis; subgroup analysis must be requested explicitly.
+#'   Numeric subgroup columns are treated as categorical with a warning.
 #'
 #' @param model Character string specifying the meta-analytic model:
 #'   \code{"random"} for random-effects or \code{"fixed"} for
@@ -80,6 +86,13 @@
 #' @param ci_method Character string specifying the method used for
 #'   random-effects confidence intervals. Options are \code{"HK"}
 #'   (Hartung-Knapp), \code{"classic"}, and \code{"KR"}.
+#' @param hk_adhoc Ad hoc variance correction for the Knapp-Hartung interval
+#'   (`ci_method = "HK"`): `"none"` (default, the unadjusted method), `"se"`
+#'   (use the classic standard error whenever it is larger; the IQWiG
+#'   recommendation), `"ci"` (use the wider of the two intervals) or
+#'   `"iqwig6"`. The unadjusted interval can be narrower than the classic one,
+#'   or collapse to a point, when studies are homogeneous; a warning is issued
+#'   when that happens.
 #'
 #' @param prediction_interval Logical; if \code{TRUE}, a prediction
 #'   interval is computed for the pooled random-effects estimate where
@@ -89,12 +102,17 @@
 #'   or `"user"`, corresponding to `meta::metabin()`'s `method.incr`.
 #' @param allstudies Logical; apply the continuity correction to all studies.
 #' @param missing_action How incomplete analysis rows are handled: `"exclude"`
-#'   records and removes them, while `"error"` stops before fitting.
+#'   records and removes them, while `"error"` stops before fitting. When a
+#'   subgroup is requested, a missing subgroup assignment excludes that study
+#'   from both the overall and subgroup estimates.
 #' @param duplicate_action How duplicate study labels are handled: `"warn"`
 #'   (default) makes them unique and records the change, `"error"` stops, and
 #'   `"make_unique"` records the change without warning.
 #' @param singleton_action Handling of subgroup levels containing one study:
 #'   `"warn"`, `"retain"`, `"omit"`, or `"error"`.
+#' @param subgroup_tau Whether subgroup random-effects models estimate
+#'   `"separate"` between-study variances (default) or use a `"common"`
+#'   tau-squared across subgroups.
 #'
 #' @param verbose Logical; if \code{TRUE}, progress messages are printed
 #'   during model fitting.
@@ -119,9 +137,11 @@
 #' directly. All pre-computed paths are fitted with \code{meta::metagen()}.
 #'
 #' When pre-computed effect sizes are used, studies with non-finite
-#' log-transformed values are excluded with a warning. This commonly
-#' occurs when odds ratios, risk ratios, or confidence intervals are not
-#' finite, for example because of zero cells or invalid bounds.
+#' log-transformed values or non-positive standard errors are excluded with a
+#' warning under `missing_action = "exclude"`; use `"error"` for strict
+#' validation. A zero standard error is not a zero-event correction: it implies
+#' infinite precision and is therefore invalid. Zero event cells in raw 2 x 2
+#' data are valid and are handled by `incr`, `method_incr`, and `allstudies`.
 #'
 #' Results from the raw-data and pre-computed effect-size paths may
 #' differ if zero-cell corrections were applied in the original study
@@ -148,6 +168,7 @@
 #'   studylab = "author"
 #' )
 #'
+#' @template column-names
 #' @export
 meta_ratio <- function(data,
                        event.e = NULL,
@@ -166,6 +187,7 @@ meta_ratio <- function(data,
                        measure = "OR",
                        tau_method = "REML",
                        ci_method = "HK",
+                       hk_adhoc = c("none", "se", "ci", "iqwig6"),
                        prediction_interval = TRUE,
                        incr = 0.5,
                        method_incr = c("only0", "if0all", "all", "user"),
@@ -173,8 +195,21 @@ meta_ratio <- function(data,
                        missing_action = c("exclude", "error"),
                        duplicate_action = c("warn", "error", "make_unique"),
                        singleton_action = c("warn", "retain", "omit", "error"),
+                       subgroup_tau = c("separate", "common"),
                        verbose = FALSE) {
-  if (verbose) message("Starting meta-analysis of ratios...")
+  # Column arguments may be given unquoted (tpos) or as strings ("tpos").
+  .env <- parent.frame()
+  event.e <- .col_name(substitute(event.e), data, .env, "event.e")
+  n.e <- .col_name(substitute(n.e), data, .env, "n.e")
+  event.c <- .col_name(substitute(event.c), data, .env, "event.c")
+  n.c <- .col_name(substitute(n.c), data, .env, "n.c")
+  effect <- .col_name(substitute(effect), data, .env, "effect")
+  lower <- .col_name(substitute(lower), data, .env, "lower")
+  upper <- .col_name(substitute(upper), data, .env, "upper")
+  se <- .col_name(substitute(se), data, .env, "se")
+  studylab <- .col_name(substitute(studylab), data, .env, "studylab")
+  subgroup <- .col_name(substitute(subgroup), data, .env, "subgroup")
+  if (verbose) .msg("Starting meta-analysis of ratios...")
 
   if (!requireNamespace("meta", quietly = TRUE)) {
     stop("The 'meta' package is required. Install with install.packages('meta').",
@@ -253,7 +288,7 @@ meta_ratio <- function(data,
       stop("Supply both 'lower' and 'upper'.", call. = FALSE)
     }
     if (has_se && effect_scale != "log") {
-      stop("Standard-error input requires 'effect_scale = \"log\"'.",
+      stop("Standard-error input requires 'effect_scale = \"log\"': a standard error is only meaningful on the log scale of a ratio, so supply the log effect with its SE, or supply the ratio with its confidence limits instead.",
         call. = FALSE)
     }
     pre_cols <- c(effect, if (has_se) se else c(lower, upper))
@@ -268,9 +303,6 @@ meta_ratio <- function(data,
     if (has_ci && any(data[[lower]] > data[[upper]], na.rm = TRUE)) {
       stop("'lower' must be <= 'upper' for all rows.", call. = FALSE)
     }
-    if (has_se && any(!is.finite(data[[se]]) | data[[se]] <= 0, na.rm = TRUE)) {
-      stop("Standard errors must be positive and finite.", call. = FALSE)
-    }
   }
 
   if (!has_events && !has_pre) {
@@ -281,7 +313,9 @@ meta_ratio <- function(data,
 
   measure <- match.arg(measure, c("OR", "RR", "HR"))
   model <- match.arg(model, c("random", "fixed"))
+  subgroup_tau <- match.arg(subgroup_tau)
   ci_method <- match.arg(ci_method, c("HK", "classic", "KR"))
+  hk_adhoc <- match.arg(hk_adhoc)
   tau_method <- match.arg(
     tau_method,
     c("REML", "PM", "DL", "ML", "HS", "SJ", "HE", "EB")
@@ -306,17 +340,18 @@ meta_ratio <- function(data,
   )
   data <- prepared$data
   study_labels <- prepared$labels
-  if (nrow(data) < 2L) {
-    stop("Fewer than 2 complete studies remain for analysis.", call. = FALSE)
-  }
-
-  subgroup_var <- .validate_subgroup(data, subgroup, singleton_action)
+  if (nrow(data) < 2L) .stop_too_few_studies(prepared)
 
   common <- model == "fixed"
   random <- model == "random"
 
   # -- Fit model ----------------------------------------------------------------
   if (has_events) {
+    finalized <- .finalize_subgroups(prepared, subgroup, singleton_action)
+    prepared <- finalized$prepared
+    data <- prepared$data
+    study_labels <- prepared$labels
+    subgroup_var <- finalized$values
     meta_result <- meta::metabin(
       event.e          = data[[event.e]],
       n.e              = data[[n.e]],
@@ -329,18 +364,27 @@ meta_ratio <- function(data,
       allstudies       = allstudies,
       method.tau       = tau_method,
       method.random.ci = ci_method,
+      adhoc.hakn.ci    = .hk_adhoc_arg(hk_adhoc),
       common           = common,
       random           = random,
       prediction       = prediction_interval,
-      subgroup         = subgroup_var
+      subgroup         = subgroup_var,
+      subgroup.name    = if (!is.null(subgroup)) subgroup else NULL,
+      tau.common       = identical(subgroup_tau, "common")
     )
   } else {
-    log_effect <- if (effect_scale == "ratio") log(data[[effect]]) else data[[effect]]
+    log_effect <- if (effect_scale == "ratio") {
+      suppressWarnings(log(data[[effect]]))
+    } else data[[effect]]
     log_lower <- if (is.null(se)) {
-      if (effect_scale == "ratio") log(data[[lower]]) else data[[lower]]
+      if (effect_scale == "ratio") {
+        suppressWarnings(log(data[[lower]]))
+      } else data[[lower]]
     } else NULL
     log_upper <- if (is.null(se)) {
-      if (effect_scale == "ratio") log(data[[upper]]) else data[[upper]]
+      if (effect_scale == "ratio") {
+        suppressWarnings(log(data[[upper]]))
+      } else data[[upper]]
     } else NULL
     se_effect <- if (!is.null(se)) data[[se]] else {
       z_val <- stats::qnorm(1 - (1 - ci_level) / 2)
@@ -349,9 +393,15 @@ meta_ratio <- function(data,
     bad_idx <- which(!is.finite(log_effect) | !is.finite(se_effect) |
       se_effect <= 0)
     if (length(bad_idx) > 0L) {
+      if (match.arg(missing_action) == "error") {
+        stop(sprintf(
+          "%d study row(s) produced non-finite transformed effects or standard errors.",
+          length(bad_idx)), call. = FALSE)
+      }
       warning(
         sprintf(
-          "%d stud%s excluded (non-finite log-transformed values): %s",
+          paste0("%d stud%s excluded (invalid ratio input: effects must be ",
+            "finite and standard errors must be finite and > 0): %s"),
           length(bad_idx),
           if (length(bad_idx) == 1L) "y" else "ies",
           paste(study_labels[bad_idx], collapse = ", ")
@@ -359,6 +409,16 @@ meta_ratio <- function(data,
         call. = FALSE
       )
       keep <- setdiff(seq_len(nrow(data)), bad_idx)
+      included_source_rows <- which(prepared$row_audit$Included)
+      source_bad <- included_source_rows[bad_idx]
+      prepared$row_audit$Included[source_bad] <- FALSE
+      prepared$row_audit$Reason[source_bad] <-
+        "Invalid transformed effect or standard error (SE must be > 0)"
+      prepared$excluded_data <- dplyr::bind_rows(
+        prepared$excluded_data, data[bad_idx, , drop = FALSE])
+      prepared$exclusion_log <- prepared$row_audit[
+        !prepared$row_audit$Included, , drop = FALSE]
+      prepared$analysis_data <- data[keep, , drop = FALSE]
       data <- data[keep, , drop = FALSE]
       if (nrow(data) < 2L) {
         stop(
@@ -367,10 +427,23 @@ meta_ratio <- function(data,
         )
       }
       study_labels <- study_labels[keep]
-      subgroup_var <- if (!is.null(subgroup_var)) subgroup_var[keep] else NULL
       log_effect <- log_effect[keep]
       se_effect <- se_effect[keep]
     }
+    prepared$data <- data
+    prepared$analysis_data <- data
+    prepared$labels <- study_labels
+    finalized <- .finalize_subgroups(prepared, subgroup, singleton_action)
+    prepared <- finalized$prepared
+    if (nrow(prepared$data) != nrow(data)) {
+      keep_labels <- prepared$labels
+      keep <- match(keep_labels, study_labels)
+      data <- prepared$data
+      study_labels <- keep_labels
+      log_effect <- log_effect[keep]
+      se_effect <- se_effect[keep]
+    }
+    subgroup_var <- finalized$values
     meta_result <- meta::metagen(
       TE               = log_effect,
       seTE             = se_effect,
@@ -378,12 +451,16 @@ meta_ratio <- function(data,
       sm               = measure,
       method.tau       = tau_method,
       method.random.ci = ci_method,
+      adhoc.hakn.ci    = .hk_adhoc_arg(hk_adhoc),
       common           = common,
       random           = random,
       prediction       = prediction_interval,
-      subgroup         = subgroup_var
+      subgroup         = subgroup_var,
+      subgroup.name    = if (!is.null(subgroup)) subgroup else NULL,
+      tau.common       = identical(subgroup_tau, "common")
     )
   }
+  if (random) .hk_narrow_warning(meta_result, ci_method, hk_adhoc)
 
   # -- Study-level table -------------------------------------------------------
   # Honour prediction_interval=FALSE: meta pkg computes lower/upper.predict
@@ -419,11 +496,8 @@ meta_ratio <- function(data,
   influence_obj <- tryCatch(
     {
       inf <- meta::metainf(
-        meta_result,
-        random = inf_random,
-        common = inf_common
-      )
-      inf$studlab <- make.unique(inf$studlab)
+        meta_result, pooled = if (inf_random) "random" else "common")
+      inf$studlab <- .make_labels_unique(inf$studlab)
       inf
     },
     error = function(e) NULL
@@ -450,12 +524,13 @@ meta_ratio <- function(data,
       meta.subgroup.summary = meta.subgroup.summary,
       influence.analysis    = influence_data,
       influence.meta        = influence_obj,
-      subgroup_test         = .subgroup_test(meta_result),
+      subgroup_test         = .subgroup_test(meta_result, model),
       analysis_data         = prepared$analysis_data,
       excluded_data         = prepared$excluded_data,
       exclusion_log         = prepared$exclusion_log,
       label_audit           = prepared$label_audit,
       settings              = list(input = if (has_events) "raw" else "precomputed",
+        studylab = studylab, subgroup = subgroup,
         effect_scale = if (has_events) NA_character_ else effect_scale,
         uncertainty = if (has_events) NA_character_ else if (!is.null(se)) "se" else "ci",
         prediction_interval = prediction_interval,
@@ -464,7 +539,8 @@ meta_ratio <- function(data,
         allstudies = if (has_events) allstudies else NA,
         missing_action = match.arg(missing_action),
         duplicate_action = match.arg(duplicate_action),
-        singleton_action = match.arg(singleton_action)),
+        singleton_action = match.arg(singleton_action),
+        subgroup_tau = subgroup_tau, hk_adhoc = hk_adhoc),
       model                 = model,
       measure               = measure,
       tau_method            = tau_method,

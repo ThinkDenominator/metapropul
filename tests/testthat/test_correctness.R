@@ -22,7 +22,10 @@ test_that(".backtransform_prop works for PLOGIT", {
 })
 
 test_that(".backtransform_prop works for PFT", {
-  expect_equal(metapropul:::.backtransform_prop(0, "PFT"), 0)
+  expect_equal(metapropul:::.backtransform_prop(0, "PFT", n = 10),
+    meta::backtransf(0, sm = "PFT", n = 10))
+  expect_error(metapropul:::.backtransform_prop(0, "PFT"),
+    "sample size")
 })
 
 test_that(".backtransform_prop errors for unsupported summary measure", {
@@ -73,6 +76,28 @@ test_that("meta_prop subgroup summaries are on percentage scale", {
   expect_true(all(s$Estimate >= 0 & s$Estimate <= 100))
   expect_true(all(s$lower >= 0 & s$lower <= 100))
   expect_true(all(s$upper >= 0 & s$upper <= 100))
+})
+
+test_that("subgroup summaries expose model estimates and diagnostics", {
+  fit <- .fix_prop_subgroup
+  s <- fit$meta.subgroup.summary
+  m <- fit$meta
+  expect_true(all(c(
+    "Subgroup", "k", "Estimate", "lower", "upper", "pred.lower",
+    "pred.upper", "z", "p.value", "Tau2", "Tau2.lower",
+    "Tau2.upper", "Q", "Q.df", "Q.p.value", "I2"
+  ) %in% names(s)))
+  expect_equal(s$k, as.integer(m$k.w))
+  expect_equal(s$z, as.numeric(m$zval.random.w), tolerance = 1e-12)
+  expect_equal(s$p.value, as.numeric(m$pval.random.w), tolerance = 1e-12)
+  expect_equal(s$Q, as.numeric(m$Q.w), tolerance = 1e-12)
+  expect_equal(s$Q.df, pmax(as.integer(m$k.w) - 1L, 0L))
+  expect_equal(s$Q.p.value, as.numeric(m$pval.Q.w), tolerance = 1e-12)
+})
+
+test_that("summary cautions about Knapp-Hartung in very small subgroups", {
+  expect_output(summary(.fix_prop_subgroup),
+    "Knapp-Hartung inference.*fewer than 3 studies")
 })
 
 test_that("meta_prop summary method distinguishes PLOGIT and PFT", {

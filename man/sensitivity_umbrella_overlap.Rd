@@ -7,11 +7,11 @@
 sensitivity_umbrella_overlap(
   object,
   overlap = NULL,
-  strategies = c("highest_quality", "most_recent", "most_comprehensive",
-    "lowest_overlap"),
+  strategies = c("highest_quality", "most_recent", "most_comprehensive"),
   user_selected = NULL,
   tie_break = c("most_recent", "largest", "first", "error"),
-  missing_action = c("warn", "exclude", "error")
+  missing_action = c("warn", "exclude", "error"),
+  overlap_metric = c("cca", "jaccard", "overlap_minimum")
 )
 }
 \arguments{
@@ -30,6 +30,11 @@ sensitivity_umbrella_overlap(
 
 \item{missing_action}{Handling when a strategy has no usable ranking data:
 \code{"warn"}, \code{"exclude"}, or \code{"error"}.}
+
+\item{overlap_metric}{Pairwise measure used by \code{"lowest_overlap"}: corrected
+covered area (\code{"cca"}, the default), Jaccard similarity (\code{"jaccard"}), or
+overlap divided by the smaller review (\code{"overlap_minimum"}). The selected
+review minimises its mean pairwise value within the outcome.}
 }
 \value{
 An \code{umbrella_selection_sensitivity} table with one selected reported

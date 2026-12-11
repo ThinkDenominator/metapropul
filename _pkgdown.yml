@@ -2,79 +2,104 @@ url: https://drrubesh.github.io/metapropul/
 
 template:
   bootstrap: 5
-  bootswatch: flatly
-  logo: metapropul_hex.png
+  light-switch: true
+  bslib:
+    primary: "#2F5D50"
+    secondary: "#6A6C67"
+    success: "#2F5D50"
+    base_font: {google: "Source Sans 3"}
+    heading_font: {google: "Source Sans 3"}
+    code_font: {google: "JetBrains Mono"}
+    border-radius: 0.375rem
+  opengraph:
+    image:
+      src: man/figures/README-forest-1.png
+      alt: "A metapropul forest plot"
 
 home:
-  title: metapropul
-  description: Practical meta-analysis, meta-regression, and umbrella-review reporting
+  title: "metapropul: meta-analysis from data to publication-ready outputs"
+  description: >
+    One call fits the model; the same object gives the forest plot, the table,
+    subgroups, meta-regression, influence and publication-bias diagnostics,
+    risk-of-bias figures and umbrella reviews.
+  sidebar:
+    structure: [links, license, community, citation, authors, dev]
   links:
-    - text: Function overview
-      href: reference/index.html
-    - text: Getting started
+    - text: 5-minute tour
       href: articles/metapropul-intro.html
-    - text: Case studies
-      href: articles/case-ratio-bcg.html
-    - text: Umbrella reviews
-      href: articles/umbrella-reviews.html
+    - text: Prepare your data
+      href: articles/input-data-formats.html
+    - text: Think Denominator
+      href: https://thinkdenominator.com
 
 navbar:
+  bg: light
   structure:
-    left: [home, reference, articles, news]
-    right: [github]
+    left: [intro, articles, reference, news]
+    right: [search, github, lightswitch]
+  components:
+    intro:
+      text: Get started
+      href: articles/metapropul-intro.html
+    articles:
+      text: Workflows
+      menu:
+        - text: "Binary outcomes: odds and risk ratios (the BCG trials)"
+          href: articles/case-ratio-bcg.html
+        - text: Proportions and meta-regression
+          href: articles/case-proportion-regression.html
+        - text: Continuous outcomes and risk of bias
+          href: articles/case-mean-appraisal.html
+        - text: Correlations, incidence rates and generic effects
+          href: articles/case-additional-models.html
+        - text: Umbrella reviews (no pooling across reviews)
+          href: articles/umbrella-reviews.html
+        - text: -------
+        - text: Preparing CSV and Excel data
+          href: articles/input-data-formats.html
 
 articles:
   - title: Get started
-    navbar: Get started
+    navbar: ~
+    desc: A five-minute tour and how to prepare your data.
     contents:
       - metapropul-intro
       - input-data-formats
-  - title: Case studies
-    navbar: Case studies
+  - title: Workflows
+    desc: Complete analyses on bundled data, with every output rendered.
     contents:
       - case-ratio-bcg
       - case-proportion-regression
       - case-mean-appraisal
       - case-additional-models
-  - title: Specialist workflow
+  - title: Umbrella reviews
+    desc: Organise and appraise reported meta-analyses without pooling them.
     contents:
       - umbrella-reviews
 
 reference:
-  - title: Graphical interface
-    desc: Launch the optional point-and-click meta-analysis workspace.
-    contents:
-      - metapropul_app
-
-  - title: Core meta-analysis models
-    desc: Fit binary, continuous, and single-proportion meta-analyses.
+  - title: Fit a model
+    desc: >
+      One function per data type. Every model returns the same kind of object,
+      so every output function below works on all of them.
     contents:
       - meta_ratio
-      - meta_mean
       - meta_prop
+      - meta_mean
       - meta_generic
       - meta_cor
       - meta_rate
 
-  - title: Forest plots and diagnostics
-    desc: Inspect primary, cumulative, influence, and heterogeneity results.
+  - title: Report it
+    desc: Forest plots and tables, customisable by meaning rather than by position.
     contents:
       - forest_meta
-      - forest_rob
-      - forest_influence
-      - forest_cumulative
-      - plot_heterogeneity
-      - plot_baujat
+      - forest_labels
+      - table_meta
+      - table_subgroups
 
-  - title: Publication bias
-    desc: Assess funnel asymmetry and small-study effects.
-    contents:
-      - publication_bias
-      - table_publication_bias
-      - doi_plot
-
-  - title: Meta-regression
-    desc: Fit, predict, diagnose, tabulate, and plot moderator models.
+  - title: Explain the heterogeneity
+    desc: Subgroups are a model option; moderators are a meta-regression.
     contents:
       - meta_reg
       - predict_meta_reg
@@ -83,23 +108,38 @@ reference:
       - plot_meta_reg
       - bubble_plot
 
-  - title: Results tables
-    desc: Create publication-ready meta-analysis tables.
+  - title: Check robustness
+    desc: Leave-one-out, cumulative and Baujat views of the same model.
     contents:
-      - table_meta
+      - forest_influence
       - table_influence
+      - forest_cumulative
       - table_cumulative_meta
-      - table_subgroups
+      - plot_heterogeneity
+      - plot_baujat
 
-  - title: Risk-of-bias plots
-    desc: Create traffic-light and summary appraisal figures.
+  - title: Assess small-study effects
+    desc: Asymmetry tests, trim-and-fill, limit meta-analysis, funnel and DOI plots — reported as what they test, never as "bias present".
     contents:
+      - publication_bias
+      - table_publication_bias
+      - doi_plot
+
+  - title: Risk of bias and critical appraisal
+    desc: RoB 2, ROBINS-I, QUADAS-2, NOS, AMSTAR 2, ROBIS and custom tools; traffic-light, summary and forest + risk-of-bias figures.
+    contents:
+      - list_appraisal_tools
+      - appraisal_template
+      - validate_rob
+      - validate_appraisal
+      - summarise_appraisal
       - plot_rob
       - plot_rob_summary
-      - validate_rob
+      - plot_appraisal
+      - plot_appraisal_summary
 
   - title: Umbrella reviews
-    desc: Preserve reported review estimates and assess credibility, quality, and overlap without pooling reviews.
+    desc: Keep each review's result as published; classify credibility, record GRADE, assess review quality, overlap and primary-study diagnostics.
     contents:
       - umbrella_review
       - classify_umbrella
@@ -112,8 +152,8 @@ reference:
       - plot_umbrella
       - plot_study_overlap
 
-  - title: Example datasets
-    desc: Bundled datasets for examples, teaching, and manual validation.
+  - title: Example data
+    desc: Bundled datasets used in the articles and examples.
     contents:
       - dat_bcg
       - dat_normand1999
@@ -124,3 +164,18 @@ reference:
       - lungcancer
       - amlodipine
       - Pagliaro1992
+      - umbrella_reviews
+      - umbrella_overlap
+      - umbrella_primary
+
+footer:
+  structure:
+    left: developed_by
+    right: [built_with, td]
+  components:
+    td: "A [Think Denominator](https://thinkdenominator.com) package."
+
+news:
+  releases:
+    - text: "metapropul 1.0.0"
+      href: news/index.html

@@ -6,28 +6,32 @@
 \usage{
 validate_rob(
   rob_data,
-  studylab,
+  studylab = NULL,
   tool = "GENERIC",
   domains = NULL,
   levels = NULL,
   colours = NULL,
-  has_overall = TRUE
+  has_overall = TRUE,
+  missing_action = c("warn", "error", "allow")
 )
 }
 \arguments{
 \item{rob_data}{A data frame containing study labels and judgements.}
 
-\item{studylab}{Study-label column.}
+\item{studylab}{Study-label column; recognised when not given (see \code{\link[=plot_rob]{plot_rob()}}).}
 
 \item{tool}{Risk-of-bias or appraisal tool; see \code{\link[=plot_rob]{plot_rob()}}.}
 
-\item{domains}{Optional domain columns.}
+\item{domains}{Judgement columns; every other column when not given.}
 
 \item{levels}{Optional allowed levels for a custom tool.}
 
 \item{colours}{Optional custom colours.}
 
 \item{has_overall}{Whether a custom tool has an overall judgement.}
+
+\item{missing_action}{Handling of missing judgements: \code{"warn"} (default),
+\code{"error"}, or \code{"allow"}.}
 }
 \value{
 A list containing the resolved template, validated domains, and a
@@ -37,3 +41,12 @@ frequency table of judgements.
 Checks study labels, domain columns, and judgement levels against a supported
 risk-of-bias template without creating a plot.
 }
+\section{Column names}{
+
+Every argument that names a column of the data may be given unquoted or as
+a string: \code{studylab = author} and \code{studylab = "author"} are the same. A
+variable that holds a column name (\verb{col <- "author"; studylab = col}) also
+works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
+}
+

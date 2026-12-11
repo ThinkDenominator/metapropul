@@ -17,7 +17,8 @@ diagnose_meta_reg(object, vif_threshold = 5, cook_threshold = NULL)
 \value{
 An object of class \code{"meta_reg_diagnostics"} containing
 study influence measures, coefficient-level collinearity measures,
-condition indices, and the raw metafor influence object.
+condition indices, omnibus and term-level moderator tests, a compact flag
+summary, and the raw metafor influence object.
 }
 \description{
 Produces coefficient-level collinearity measures and study-level residual

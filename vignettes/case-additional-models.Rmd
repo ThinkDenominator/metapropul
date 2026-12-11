@@ -1,15 +1,15 @@
 ---
-title: "Case study: generic effects, correlations, and incidence rates"
+title: "Correlations, incidence rates and generic effects"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Case study: generic effects, correlations, and incidence rates}
+  %\VignetteIndexEntry{Correlations, incidence rates and generic effects}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8,
-                      fig.height = 5.5, dpi = 120)
+                      fig.height = 5.5)
 library(metapropul)
 
 render_gt <- function(expr) {
@@ -31,7 +31,7 @@ row while creating unambiguous display labels.
 
 ```{r generic-model}
 generic_fit <- meta_generic(
-  Pagliaro1992, effect = "logOR", se = "selogOR", studylab = "id",
+  Pagliaro1992, logOR, selogOR, studylab = id,
   measure = "Odds ratio", backtransform = "exp",
   duplicate_action = "make_unique"
 )
@@ -61,8 +61,7 @@ correlations <- data.frame(
   r = c(0.12, 0.21, 0.35, 0.28, 0.44, 0.18, 0.39, 0.31),
   n = c(82, 115, 74, 160, 93, 126, 105, 141)
 )
-cor_fit <- meta_cor(correlations, cor = "r", n = "n",
-                    studylab = "study")
+cor_fit <- meta_cor(correlations, r, n, studylab = study)
 summary(cor_fit)
 ```
 
@@ -85,8 +84,8 @@ are displayed per 100,000 person-years.
 
 ```{r rate-model}
 rate_fit <- meta_rate(
-  lungcancer, event = "d.smokers", time = "py.smokers",
-  studylab = "study", irscale = 100000, irunit = "person-years"
+  lungcancer, d.smokers, py.smokers, studylab = study,
+  irscale = 100000, irunit = "person-years"
 )
 summary(rate_fit)
 ```
@@ -102,6 +101,34 @@ forest_meta(rate_fit)
 Zero-event studies are retained using the requested continuity correction.
 The original events and person-time remain in the fitted object's analysis data
 for audit and reporting.
+
+## Sensitivity and evidence-accumulation diagnostics
+
+The same diagnostic workflow is available for all three model families. The
+leave-one-out table shows whether omitting a study materially changes the
+pooled result or heterogeneity. Cumulative analysis is order-dependent, so the
+input should first be sorted into a scientifically meaningful order such as
+publication year.
+
+```{r additional-influence-table, results='asis'}
+render_gt(table_influence(cor_fit))
+```
+
+```{r additional-influence, fig.cap="Leave-one-out analysis on the correlation scale."}
+forest_influence(cor_fit)
+```
+
+```{r additional-cumulative, fig.cap="Cumulative incidence-rate meta-analysis."}
+forest_cumulative(rate_fit)
+```
+
+```{r additional-baujat, fig.cap="Standard Baujat diagnostics for the generic-effect model."}
+plot_baujat(generic_fit)
+```
+
+`plot_baujat()` uses the fitted model by default: common-effect for a fixed
+model and random-effects otherwise. Set `pooled = "common"` or `"random"` to
+request an explicit sensitivity calculation.
 
 ## Choosing a function
 

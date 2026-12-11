@@ -21,7 +21,10 @@ row is treated as an included review--study membership.}
 }
 \value{
 An \code{umbrella_overlap} object with CCA summaries, pairwise measures,
-and a logical citation matrix.
+and outcome-specific logical citation matrices in \code{matrices}. The
+convenience element \code{matrix} is populated only when there is one outcome;
+it is \code{NULL} for multi-outcome input to prevent accidental mixing of
+outcome-specific memberships.
 }
 \description{
 Calculates the corrected covered area (CCA), pairwise overlap, and citation
@@ -33,3 +36,13 @@ Use long format with one row per review--primary-study membership. Review
 and study identifiers are required. Outcome and an inclusion indicator are
 optional; inclusion values may only be \code{TRUE}/\code{FALSE}, \code{1}/\code{0}, or \code{NA}.
 }
+
+\section{Column names}{
+
+Every argument that names a column of the data may be given unquoted or as
+a string: \code{studylab = author} and \code{studylab = "author"} are the same. A
+variable that holds a column name (\verb{col <- "author"; studylab = col}) also
+works. A bare name that is neither a column nor an object in your
+workspace gives an error that says so.
+}
+

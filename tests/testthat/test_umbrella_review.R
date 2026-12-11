@@ -38,6 +38,16 @@ test_that("umbrella_review validates extracted fields", {
     "ratio estimates must be positive")
   expect_error(umbrella_review(umbrella_dat, "missing", "review", "effect", "lower", "upper"),
     "not found")
+  bad <- umbrella_dat; bad$studies[1] <- 1.5
+  expect_error(umbrella_review(bad, "outcome", "review",
+    "effect", "lower", "upper", studies = "studies"), "positive whole")
+  bad <- umbrella_dat; bad$pred_low[1] <- NA_real_
+  expect_error(umbrella_review(bad, "outcome", "review", "effect", "lower",
+    "upper", pred_lower = "pred_low", pred_upper = "pred_high"),
+    "require both")
+  bad <- umbrella_dat; bad$lower[1] <- bad$upper[1]
+  expect_error(umbrella_review(bad, "outcome", "review", "effect", "lower",
+    "upper"), "finite ordered")
 })
 
 test_that("Ioannidis classification and GRADE remain distinct", {
@@ -52,6 +62,25 @@ test_that("Ioannidis classification and GRADE remain distinct", {
   expect_false("EvidenceClass" %in% names(grade))
   expect_equal(as.character(grade$GRADE[1]), "high")
   expect_equal(as.character(grade$GRADE[4]), "low")
+  expect_equal(as.character(grade_umbrella(object, "High",
+    risk_of_bias = "Not serious")$GRADE[1]), "high")
+  expect_error(grade_umbrella(object, "high", inconsistency = NA_character_),
+    "cannot be missing")
+})
+
+test_that("missing prediction intervals fall through credibility classes", {
+  object <- make_umbrella()
+  object$results$pred.lower[1] <- object$results$pred.upper[1] <- NA_real_
+  result <- classify_umbrella(object)
+  expect_false(is.na(result$EvidenceClass[1]))
+  expect_false(result$PredictionExcludesNull[1])
+  expect_error(classify_umbrella(object, strong_p = .1,
+    highly_suggestive_p = .01), "non-decreasing")
+  duplicated_diagnostics <- data.frame(Outcome = rep(object$results$Outcome[1], 2),
+    Review = rep(object$results$Review[1], 2), LargestStudyP = .01,
+    SmallStudyP = .2, ExcessSignificanceP = .2)
+  expect_error(classify_umbrella(object, duplicated_diagnostics),
+    "at most one row")
 })
 
 test_that("review quality assessment stores AMSTAR or ROBIS judgements", {
@@ -71,7 +100,7 @@ test_that("umbrella table and plot show review rows without pooled diamond", {
   expect_s3_class(plot, "ggplot")
   expect_equal(nrow(plot$data), nrow(umbrella_dat))
   path <- tempfile(fileext = ".png")
-  expect_message(plot_umbrella(object, classification, save_as = "png", filename = path), "saved to")
+  expect_message(with_messages(plot_umbrella(object, classification, save_as = "png", filename = path)), "saved to")
   expect_true(file.exists(path))
 })
 
@@ -129,6 +158,23 @@ test_that("CCA agrees with the corrected formula under structural missingness", 
   expect_s3_class(plot_study_overlap(overlap, "cca"), "ggplot")
 })
 
+test_that("overlap keeps outcomes separate and validates identifiers", {
+  membership <- data.frame(
+    review = rep(c("A", "B"), 2), study = c("S1", "S1", "S1", "S2"),
+    outcome = rep(c("Benefit", "Harm"), each = 2)
+  )
+  overlap <- study_overlap(membership, "review", "study", "outcome")
+  expect_null(overlap$matrix)
+  expect_setequal(names(overlap$matrices), c("Benefit", "Harm"))
+  expect_equal(dim(overlap$matrices$Benefit), c(1L, 2L))
+  bad <- membership; bad$outcome[1] <- NA_character_
+  expect_error(study_overlap(bad, "review", "study", "outcome"),
+    "Outcome identifiers")
+  bad <- membership; bad$study[1] <- " "
+  expect_error(study_overlap(bad, "review", "study", "outcome"),
+    "cannot be missing or empty")
+})
+
 test_that("overlap sensitivity compares selection strategies without pooling", {
   object <- make_umbrella()
   membership <- data.frame(
@@ -147,6 +193,72 @@ test_that("overlap sensitivity compares selection strategies without pooling", {
   expect_false(any(grepl("pooled", names(sensitivity), ignore.case = TRUE)))
   expect_equal(sensitivity$Review[sensitivity$Outcome == "Cardiovascular" &
     sensitivity$Strategy == "most_recent"], "Review 2")
+  expect_true(all(c("SelectionMetric", "SelectionScore") %in% names(sensitivity)))
+})
+
+test_that("overlap sensitivity defaults do not require an overlap object", {
+  object <- make_umbrella()
+  result <- sensitivity_umbrella_overlap(object)
+  expect_s3_class(result, "umbrella_selection_sensitivity")
+  expect_false("lowest_overlap" %in% result$Strategy)
+})
+
+test_that("user-selected sensitivity reports missing outcome mappings", {
+  object <- make_umbrella()
+  expect_error(
+    sensitivity_umbrella_overlap(object, strategies = "user_selected",
+      user_selected = c(Cardiovascular = "Review 1")),
+    "missing outcome.*Mortality"
+  )
+})
+
+test_that("classification derives a two-sided p-value from a reported CI", {
+  object <- umbrella_review(
+    data.frame(outcome = "Outcome", review = "Review", estimate = 0.70,
+      lower = 0.60, upper = 0.82, participants = 5000, i2 = 20),
+    "outcome", "review", "estimate", "lower", "upper",
+    participants = "participants", i2 = "i2"
+  )
+  result <- classify_umbrella(object)
+  expect_true(is.finite(result$p.value))
+  expect_lt(result$p.value, 0.001)
+  expect_false(as.character(result$EvidenceClass) == "Not significant")
+})
+
+test_that("GRADE literal judgements take precedence over matching columns", {
+  dat <- data.frame(outcome = "Outcome", review = "Review", estimate = 0.8,
+    lower = 0.7, upper = 0.9, high = "low", not_serious = "serious")
+  object <- umbrella_review(dat, "outcome", "review", "estimate", "lower", "upper")
+  result <- grade_umbrella(object, starting_certainty = "high",
+    risk_of_bias = "not_serious")
+  expect_equal(result$StartingCertainty, "high")
+  expect_equal(result$RiskOfBias, "not_serious")
+  expect_equal(as.character(result$GRADE), "high")
+})
+
+test_that("lowest-overlap sensitivity defaults to adjusted pairwise CCA", {
+  object <- umbrella_review(
+    data.frame(outcome = "Outcome", review = c("A", "B", "C"),
+      effect = c(.8, .82, .79), lower = c(.7, .72, .69),
+      upper = c(.9, .93, .91)),
+    "outcome", "review", "effect", "lower", "upper")
+  citation <- expand.grid(study = paste0("S", 1:4), review = c("A", "B", "C"),
+    stringsAsFactors = FALSE)
+  values <- matrix(c(1, 1, 0, NA, 1, 1, 1, 0, 0, 1, 1, 1),
+    nrow = 4, dimnames = list(NULL, c("A", "B", "C")))
+  citation$included <- mapply(function(study, review) {
+    values[match(study, paste0("S", 1:4)), review]
+  }, citation$study, citation$review)
+  overlap <- study_overlap(citation, "review", "study", included = "included")
+  result <- sensitivity_umbrella_overlap(object, overlap,
+    strategies = "lowest_overlap", tie_break = "first")
+  expected <- vapply(c("A", "B", "C"), function(id) {
+    mean(overlap$pairwise$CCA[overlap$pairwise$Review1 == id |
+      overlap$pairwise$Review2 == id])
+  }, numeric(1))
+  expect_equal(result$Review, names(which.min(expected)))
+  expect_equal(result$SelectionScore, min(expected))
+  expect_equal(result$SelectionMetric, "cca")
 })
 
 test_that("primary diagnostics operate within source reviews", {
@@ -166,9 +278,28 @@ test_that("primary diagnostics operate within source reviews", {
   expect_equal(nrow(diagnostics$summary), 2L)
   expect_equal(diagnostics$summary$PrimaryStudies, c(12L, 12L))
   expect_equal(nrow(diagnostics$duplicate_audit), 1L)
+  expect_true(all(c("LargestStudyBasis", "LargestStudyTie",
+    "SmallStudyReason") %in% names(diagnostics$summary)))
+  expect_true(all(diagnostics$summary$LargestStudyBasis == "participants"))
+  direct_largest_p <- vapply(seq_len(nrow(diagnostics$summary)), function(i) {
+    rows <- primary$review == diagnostics$summary$Review[i]
+    largest <- which.max(primary$participants[rows])
+    d <- primary[rows, , drop = FALSE][largest, ]
+    se <- (log(d$upper) - log(d$lower)) / (2 * stats::qnorm(.975))
+    2 * stats::pnorm(-abs(log(d$effect) / se))
+  }, numeric(1))
+  expect_equal(diagnostics$summary$LargestStudyP, direct_largest_p,
+    tolerance = 1e-12)
   object <- make_umbrella()
   classified <- classify_umbrella(object, diagnostics)
   expect_equal(nrow(classified), nrow(object$results))
+
+  zero_width <- primary; zero_width$upper[1] <- zero_width$lower[1]
+  expect_error(diagnose_umbrella_primary(zero_width, "outcome", "review",
+    "study", "effect", "lower", "upper"), "ordered limits")
+  empty_id <- primary; empty_id$study[1] <- " "
+  expect_error(diagnose_umbrella_primary(empty_id, "outcome", "review",
+    "study", "effect", "lower", "upper"), "missing or empty")
 })
 
 test_that("umbrella_meta has been removed", {

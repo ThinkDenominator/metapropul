@@ -6,29 +6,43 @@
 \usage{
 plot_rob(
   rob_data,
-  studylab,
+  studylab = NULL,
   tool = "GENERIC",
   domains = NULL,
   levels = NULL,
   colours = NULL,
-  has_overall = TRUE
+  has_overall = TRUE,
+  missing_action = c("warn", "error", "allow"),
+  title = NULL,
+  domain_labels = NULL,
+  caption = TRUE
 )
 }
 \arguments{
 \item{rob_data}{A data frame containing study labels and judgement
 columns.}
 
-\item{studylab}{Character string giving the study label column name.}
+\item{studylab}{The study-label column, unquoted or as a string. When not
+given it is recognised (a column named study/trial/author/label/id, or
+the first text column with unique values).}
 
 \item{tool}{Character string specifying the ROB or appraisal tool.
 Supported values include \code{"ROB2"}, \code{"ROBINS-I"},
 \code{"QUADAS2"}, \code{"QUIPS"}, \code{"ROBIS"},
 \code{"AMSTAR2"}, \code{"NOS"}, \code{"GENERIC"}, and
-\code{"Custom"}.}
+\code{"Custom"}. Detailed quantitative appraisal templates include
+\code{"NOS_COHORT"}, \code{"NOS_CASE_CONTROL"}, \code{"JBI_COHORT"},
+\code{"JBI_CASE_CONTROL"}, \code{"JBI_CROSS_SECTIONAL"},
+\code{"JBI_PREVALENCE"}, \code{"JBI_CASE_SERIES"},
+\code{"JBI_QUASI_EXPERIMENTAL"}, \code{"CASP_RCT"},
+\code{"CASP_COHORT"}, \code{"CASP_CASE_CONTROL"}, and
+\code{"CASP_SYSTEMATIC_REVIEW"}. See \code{\link[=list_appraisal_tools]{list_appraisal_tools()}}.}
 
-\item{domains}{Optional character vector of domain column names. If
-omitted, domains are taken from the selected template where
-available.}
+\item{domains}{The judgement columns. When not given: the template's
+domains for a named tool, otherwise every column except the study
+column. With the default tool the judgement scale is recognised from
+the values (RoB 2, ROBINS-I, QUADAS-2, Yes/No/Unclear, NOS stars,
+Good/Fair/Poor), so \code{plot_rob(rob)} usually needs nothing else.}
 
 \item{levels}{Optional character vector of allowed judgement levels
 when \code{tool = "Custom"}.}
@@ -40,6 +54,20 @@ unrecognised levels receive a distinct qualitative palette.}
 
 \item{has_overall}{Logical; used only when \code{tool = "Custom"} to
 indicate whether an overall judgement is expected.}
+
+\item{missing_action}{Handling of missing judgements: \code{"warn"} (default),
+\code{"error"}, or \code{"allow"}. Missing cells are displayed in grey when allowed.}
+
+\item{title}{Optional plot title. No title is drawn by default.}
+
+\item{domain_labels}{Optional character vector with the domain names,
+named by judgement column or one per (non-overall) domain in order. By
+default the column names are used.}
+
+\item{caption}{Logical; draw the caption that names the tool and spells
+out the domains (default \code{TRUE}). Domain names longer than 16 characters
+are shown as D1, D2, ... on the axis and written in full in the caption,
+so that a built-in tool's questions never crowd the figure.}
 }
 \value{
 A \pkg{ggplot2} object.
@@ -51,19 +79,14 @@ critical appraisal judgements.
 \examples{
 \donttest{
 rob_df <- data.frame(
-  study = c("Study 1", "Study 2"),
-  d1 = c("Low", "High"),
-  d2 = c("Some concerns", "Low"),
-  overall = c("Low", "High")
+  study = c("Study 1", "Study 2", "Study 3"),
+  randomisation = c("Low", "High", "Low"),
+  blinding = c("Some concerns", "Low", "Low"),
+  overall = c("Low", "High", "Low")
 )
-
-plot_rob(
-  rob_data = rob_df,
-  studylab = "study",
-  tool = "Custom",
-  domains = c("d1", "d2", "overall"),
-  levels = c("Low", "Some concerns", "High")
-)
+plot_rob(rob_df)                       # study column, domains and scale recognised
+plot_rob(rob_df)
+plot_rob(rob_df, domains = c("randomisation", "overall"))   # a subset
 }
 
 }

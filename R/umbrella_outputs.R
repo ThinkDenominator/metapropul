@@ -1,7 +1,10 @@
 #' Classify statistical credibility in an umbrella review
 #'
 #' Applies an Ioannidis-style quantitative evidence classification to each
-#' reported meta-analysis separately. This is not GRADE, AMSTAR 2, or ROBIS.
+#' reported meta-analysis separately. When a source p-value is unavailable, a
+#' two-sided normal-approximation p-value is reconstructed from the reported
+#' 95% confidence interval on the declared effect scale. This is not GRADE,
+#' AMSTAR 2, or ROBIS.
 #'
 #' @param object An `umbrella_review` object.
 #' @param diagnostics Optional data frame or `umbrella_primary_diagnostics`
@@ -17,20 +20,57 @@ classify_umbrella <- function(object, diagnostics = NULL, strong_p = 1e-6,
                               suggestive_p = 1e-3, nominal_p = 0.05,
                               min_participants = 1000, max_i2 = 50) {
   if (!inherits(object, "umbrella_review")) stop("'object' must be an umbrella_review object.", call. = FALSE)
+  thresholds <- c(strong_p, highly_suggestive_p, suggestive_p, nominal_p)
+  if (any(!is.finite(thresholds)) || any(thresholds <= 0 | thresholds > 1) ||
+      is.unsorted(thresholds, strictly = FALSE)) {
+    stop("Evidence-class p-value thresholds must be finite, in (0, 1], and non-decreasing from Class I to IV.", call. = FALSE)
+  }
+  if (length(min_participants) != 1L || !is.finite(min_participants) ||
+      min_participants < 0) {
+    stop("'min_participants' must be one finite non-negative number.", call. = FALSE)
+  }
+  if (length(max_i2) != 1L || !is.finite(max_i2) || max_i2 < 0 || max_i2 > 100) {
+    stop("'max_i2' must be one finite number between 0 and 100.", call. = FALSE)
+  }
   d <- object$results
+  missing_p <- is.na(d$p.value)
+  if (any(missing_p)) {
+    ratio <- identical(object$settings$effect_scale, "ratio")
+    estimate <- if (ratio) log(d$Estimate[missing_p]) else d$Estimate[missing_p]
+    lower <- if (ratio) log(d$lower[missing_p]) else d$lower[missing_p]
+    upper <- if (ratio) log(d$upper[missing_p]) else d$upper[missing_p]
+    se <- (upper - lower) / (2 * stats::qnorm(0.975))
+    derived <- 2 * stats::pnorm(-abs(estimate / se))
+    derived[!is.finite(derived) | se <= 0] <- NA_real_
+    d$p.value[missing_p] <- derived
+  }
   if (inherits(diagnostics, "umbrella_primary_diagnostics")) diagnostics <- diagnostics$summary
   if (!is.null(diagnostics)) {
     required <- c("Outcome", "Review", "LargestStudyP", "SmallStudyP", "ExcessSignificanceP")
     if (!inherits(diagnostics, "data.frame") || !all(required %in% names(diagnostics))) {
       stop("'diagnostics' must contain outcome- and review-specific primary-study diagnostics.", call. = FALSE)
     }
-    d <- merge(d, diagnostics[, required], by = c("Outcome", "Review"), all.x = TRUE, sort = FALSE)
+    diagnostic_key <- paste(diagnostics$Outcome, diagnostics$Review, sep = "\r")
+    if (anyDuplicated(diagnostic_key)) {
+      stop("'diagnostics' must contain at most one row per outcome--review result.", call. = FALSE)
+    }
+    source_key <- paste(d$Outcome, d$Review, sep = "\r")
+    index <- match(source_key, diagnostic_key)
+    for (column in setdiff(required, c("Outcome", "Review"))) {
+      value <- diagnostics[[column]][index]
+      if (!is.numeric(value) || any(!is.na(value) & (!is.finite(value) |
+          value < 0 | value > 1))) {
+        stop(sprintf("Diagnostic field '%s' must contain p-values between 0 and 1 or missing values.", column), call. = FALSE)
+      }
+      d[[column]] <- value
+    }
   } else {
     d$LargestStudyP <- d$SmallStudyP <- d$ExcessSignificanceP <- NA_real_
   }
   null <- object$settings$null
-  prediction_excludes <- (d$pred.lower > null & d$pred.upper > null) |
-    (d$pred.lower < null & d$pred.upper < null)
+  prediction_excludes <- !is.na(d$pred.lower) & !is.na(d$pred.upper) &
+    ((d$pred.lower > null & d$pred.upper > null) |
+      (d$pred.lower < null & d$pred.upper < null))
   adequate <- !is.na(d$Participants) & d$Participants >= min_participants
   largest <- !is.na(d$LargestStudyP) & d$LargestStudyP < 0.05
   no_small <- !is.na(d$SmallStudyP) & d$SmallStudyP >= 0.10
@@ -83,23 +123,30 @@ grade_umbrella <- function(object, starting_certainty,
                            assessor = NA_character_, assessment_date = Sys.Date()) {
   if (!inherits(object, "umbrella_review")) stop("'object' must be an umbrella_review object.", call. = FALSE)
   d <- object$results; n <- nrow(d)
-  resolve <- function(value, name) {
-    if (length(value) == 1L && is.character(value) && value %in% names(object$data)) value <- object$data[[value]]
+  resolve <- function(value, name, literals = NULL) {
+    is_literal <- length(value) == 1L && is.character(value) &&
+      !is.null(literals) && normalise(value) %in% literals
+    if (!is_literal && length(value) == 1L && is.character(value) &&
+        value %in% names(object$data)) value <- object$data[[value]]
     if (length(value) == 1L) value <- rep(value, n)
     if (length(value) != n) stop(sprintf("'%s' must be scalar, length n, or a column name.", name), call. = FALSE)
     as.character(value)
   }
-  start <- resolve(starting_certainty, "starting_certainty")
-  domains <- list(RiskOfBias = resolve(risk_of_bias, "risk_of_bias"),
-    Inconsistency = resolve(inconsistency, "inconsistency"),
-    Indirectness = resolve(indirectness, "indirectness"),
-    Imprecision = resolve(imprecision, "imprecision"),
-    PublicationBias = resolve(publication_bias, "publication_bias"))
   allowed_start <- c("very_low", "low", "moderate", "high")
   allowed_domain <- c("not_serious", "serious", "very_serious")
-  if (any(!start %in% allowed_start)) stop("Invalid starting certainty.", call. = FALSE)
-  if (any(!unlist(domains) %in% allowed_domain)) stop("GRADE domains must be not_serious, serious, or very_serious.", call. = FALSE)
-  upgrade_value <- resolve(upgrade, "upgrade")
+  normalise <- function(x) gsub("[ -]+", "_", tolower(trimws(x)))
+  start <- resolve(starting_certainty, "starting_certainty", allowed_start)
+  domains <- list(RiskOfBias = resolve(risk_of_bias, "risk_of_bias", allowed_domain),
+    Inconsistency = resolve(inconsistency, "inconsistency", allowed_domain),
+    Indirectness = resolve(indirectness, "indirectness", allowed_domain),
+    Imprecision = resolve(imprecision, "imprecision", allowed_domain),
+    PublicationBias = resolve(publication_bias, "publication_bias", allowed_domain))
+  start <- normalise(start)
+  domains <- lapply(domains, normalise)
+  if (anyNA(start) || any(!start %in% allowed_start)) stop("Invalid or missing starting certainty.", call. = FALSE)
+  domain_values <- unlist(domains, use.names = FALSE)
+  if (anyNA(domain_values) || any(!domain_values %in% allowed_domain)) stop("GRADE domains must be not_serious, serious, or very_serious and cannot be missing.", call. = FALSE)
+  upgrade_value <- normalise(resolve(upgrade, "upgrade", c("none", "one", "two")))
   if (any(!upgrade_value %in% c("none", "one", "two"))) stop("'upgrade' must be none, one, or two.", call. = FALSE)
   score <- match(start, allowed_start)
   downgrade <- c(not_serious = 0, serious = 1, very_serious = 2)
@@ -172,13 +219,23 @@ table_umbrella <- function(object, classification = NULL, grade = NULL,
     Studies = d$Studies, Participants = d$Participants, `I2 (%)` = d$I2,
     Conclusion = d$Conclusion)
   if ("Credibility" %in% names(d)) display$Credibility <- d$Credibility
-  if ("GRADE" %in% names(d)) display$GRADE <- d$GRADE
+  if ("GRADE" %in% names(d)) {
+    display$GRADE <- unname(c(very_low = "Very low", low = "Low",
+      moderate = "Moderate", high = "High")[as.character(d$GRADE)])
+  }
   result <- gt::gt(display, groupname_col = "Outcome") |>
     .gt_optional_title(title) |>
-    gt::tab_source_note("Each row is a reported meta-analysis result; no review-level pooling was performed.")
-  if (save_as == "viewer") { print(result); return(invisible(result)) }
+    gt::cols_label(`I2 (%)` = gt::html("I<sup>2</sup> (%)"), Conclusion = "95% CI vs null") |>
+    gt::fmt_number(columns = c("Studies", "Participants"), decimals = 0, use_seps = TRUE) |>
+    gt::sub_missing(columns = gt::everything(), missing_text = "\u2014") |>
+    gt::tab_style(gt::cell_text(weight = "bold"),
+      locations = gt::cells_column_labels()) |>
+    gt::tab_options(data_row.padding = gt::px(8),
+      column_labels.padding = gt::px(10)) |>
+    gt::tab_source_note("One row per reported meta-analysis result; reviews are not pooled. I\u00b2 as reported by each review.")
+  if (save_as == "viewer") return(.show_gt(result))
   if (is.null(filename)) filename <- file.path(tempdir(), paste0("umbrella_table.", save_as))
-  gt::gtsave(result, filename); message("Table saved to: ", normalizePath(filename, mustWork = FALSE)); invisible(result)
+  gt::gtsave(result, filename); .msg("Table saved to: ", normalizePath(filename, mustWork = FALSE)); invisible(result)
 }
 
 #' Plot reported meta-analysis results in an umbrella review
@@ -202,13 +259,19 @@ plot_umbrella <- function(object, classification = NULL, title = NULL,
   p <- ggplot2::ggplot(d, ggplot2::aes(x = Estimate, y = Label)) +
     ggplot2::geom_errorbar(ggplot2::aes(xmin = lower, xmax = upper), orientation = "y", width = 0.18) +
     ggplot2::geom_vline(xintercept = object$settings$null, linetype = 2, colour = "grey45") +
-    ggplot2::labs(x = "Reported meta-analysis estimate", y = NULL, title = title) +
-    ggplot2::theme_minimal(base_size = 11)
+    ggplot2::labs(x = .umbrella_axis_label(object, d), y = NULL, title = title) +
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(plot.margin = ggplot2::margin(14, 22, 16, 18))
   if ("EvidenceClass" %in% names(d)) p <- p + ggplot2::geom_point(ggplot2::aes(colour = EvidenceClass), size = 3) + ggplot2::labs(colour = "Credibility") else p <- p + ggplot2::geom_point(size = 3, colour = "#08519c")
-  if (object$settings$effect_scale == "ratio") p <- p + ggplot2::scale_x_log10()
+  if (object$settings$effect_scale == "ratio") {
+    # Evenly readable ticks on the log axis (ggplot's default leaves gaps
+    # such as 0.7, 0.8, 1.0 when the range is narrow).
+    span <- range(c(d$lower, d$upper, object$settings$null), na.rm = TRUE)
+    p <- p + ggplot2::scale_x_log10(breaks = pretty(span, n = 8))
+  }
   if (save_as == "viewer") return(p)
   if (is.null(filename)) filename <- file.path(tempdir(), paste0("umbrella_plot.", save_as))
-  ggplot2::ggsave(filename, p, width = width, height = height, dpi = 300); message("Umbrella plot saved to: ", normalizePath(filename, mustWork = FALSE)); invisible(p)
+  ggplot2::ggsave(filename, p, width = width, height = height, dpi = 300, device = .ggsave_device(save_as)); .msg("Umbrella plot saved to: ", normalizePath(filename, mustWork = FALSE)); invisible(p)
 }
 
 #' Plot citation matrices, pairwise overlap, or CCA
@@ -310,7 +373,9 @@ plot_study_overlap <- function(object, type = c("citation_matrix", "jaccard", "c
       ggplot2::theme(axis.text.x.top = ggplot2::element_text(
         angle = 90, vjust = 0.3, hjust = 0.05))
     if (length(unique(d$Outcome)) > 1L) {
-      p <- p + ggplot2::facet_wrap(~Facet, scales = "free")
+      # coord_equal() cannot be combined with free facet scales; keep the
+      # square cells and let every outcome panel share the review axes.
+      p <- p + ggplot2::facet_wrap(~Facet, scales = "fixed")
     }
   } else {
     d <- object$overall
@@ -320,12 +385,23 @@ plot_study_overlap <- function(object, type = c("citation_matrix", "jaccard", "c
   p <- p + ggplot2::labs(title = title)
   if (type != "cca") {
     p <- p + ggplot2::theme_minimal(base_size = 11) +
-      ggplot2::theme(panel.grid = ggplot2::element_blank())
+      ggplot2::theme(panel.grid = ggplot2::element_blank(),
+        plot.margin = ggplot2::margin(16, 22, 18, 20))
+  } else {
+    p <- p + ggplot2::theme(plot.margin = ggplot2::margin(20, 28, 22, 24))
   }
   if (type == "citation_matrix") {
     p <- p + ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
   }
   if (save_as == "viewer") return(p)
   if (is.null(filename)) filename <- file.path(tempdir(), paste0("study_overlap_", type, ".", save_as))
-  ggplot2::ggsave(filename, p, width = width, height = height, dpi = 300); message("Overlap plot saved to: ", normalizePath(filename, mustWork = FALSE)); invisible(p)
+  ggplot2::ggsave(filename, p, width = width, height = height, dpi = 300, device = .ggsave_device(save_as)); .msg("Overlap plot saved to: ", normalizePath(filename, mustWork = FALSE)); invisible(p)
+}
+
+
+# Axis label naming the reported measure and the scale on which it is drawn.
+.umbrella_axis_label <- function(object, d) {
+  measures <- unique(stats::na.omit(as.character(d$Measure)))
+  what <- if (length(measures) == 1L) paste("Reported", measures) else "Reported meta-analysis estimate"
+  if (identical(object$settings$effect_scale, "ratio")) paste(what, "(log scale)") else what
 }

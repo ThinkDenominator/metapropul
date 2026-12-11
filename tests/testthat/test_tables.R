@@ -45,7 +45,7 @@ test_that("table_meta: I2 footnote present", {
   gt <- table_meta(.fix_ratio_events)
   ftns <- gt$`_footnotes`
   fn_txt <- paste(unlist(lapply(ftns$footnotes, as.character)), collapse = " ")
-  expect_match(fn_txt, "proportion of total observed variability")
+  expect_match(fn_txt, "percentage of total variability")
 })
 
 test_that("table_meta: error for wrong class", {
@@ -55,8 +55,7 @@ test_that("table_meta: error for wrong class", {
 test_that("table_meta: saves to pdf", {
   skip_if_no_chrome()
   tmp <- tempfile(fileext = ".pdf")
-  expect_message(
-    table_meta(.fix_prop, save_as = "pdf", filename = tmp),
+  expect_message(with_messages(table_meta(.fix_prop, save_as = "pdf", filename = tmp)),
     "saved to"
   )
   expect_true(file.exists(tmp))
@@ -65,8 +64,7 @@ test_that("table_meta: saves to pdf", {
 
 test_that("table_meta: saves to docx", {
   tmp <- tempfile(fileext = ".docx")
-  expect_message(
-    table_meta(.fix_prop, save_as = "docx", filename = tmp),
+  expect_message(with_messages(table_meta(.fix_prop, save_as = "docx", filename = tmp)),
     "saved to"
   )
   expect_true(file.exists(tmp))
@@ -75,8 +73,7 @@ test_that("table_meta: saves to docx", {
 
 test_that("table_meta: auto filename created when NULL", {
   skip_if_no_chrome()
-  expect_message(
-    table_meta(.fix_prop, save_as = "pdf"),
+  expect_message(with_messages(table_meta(.fix_prop, save_as = "pdf")),
     "saved to"
   )
 })
@@ -126,7 +123,7 @@ test_that("table_influence: I2 footnote present", {
   gt <- table_influence(.fix_prop)
   ftns <- gt$`_footnotes`
   fn_txt <- paste(unlist(lapply(ftns$footnotes, as.character)), collapse = " ")
-  expect_match(fn_txt, "proportion of total observed variability")
+  expect_match(fn_txt, "percentage of total variability")
 })
 
 test_that("table_influence: error for wrong class", {
@@ -136,8 +133,7 @@ test_that("table_influence: error for wrong class", {
 test_that("table_influence: saves to pdf", {
   skip_if_no_chrome()
   tmp <- tempfile(fileext = ".pdf")
-  expect_message(
-    table_influence(.fix_prop, save_as = "pdf", filename = tmp),
+  expect_message(with_messages(table_influence(.fix_prop, save_as = "pdf", filename = tmp)),
     "saved to"
   )
   unlink(tmp)
@@ -182,7 +178,7 @@ test_that("table_cumulative_meta: I2 footnote present", {
   gt <- table_cumulative_meta(.fix_prop)
   ftns <- gt$`_footnotes`
   fn_txt <- paste(unlist(lapply(ftns$footnotes, as.character)), collapse = " ")
-  expect_match(fn_txt, "proportion of total observed variability")
+  expect_match(fn_txt, "percentage of total variability")
 })
 
 test_that("table_cumulative_meta: error for wrong class", {
@@ -192,8 +188,7 @@ test_that("table_cumulative_meta: error for wrong class", {
 test_that("table_cumulative_meta: saves to pdf", {
   skip_if_no_chrome()
   tmp <- tempfile(fileext = ".pdf")
-  expect_message(
-    table_cumulative_meta(.fix_prop, save_as = "pdf", filename = tmp),
+  expect_message(with_messages(table_cumulative_meta(.fix_prop, save_as = "pdf", filename = tmp)),
     "saved to"
   )
   unlink(tmp)
@@ -203,6 +198,25 @@ test_that("table_subgroups returns data and gt outputs", {
   expect_true(is.list(value))
   expect_true(is.data.frame(value$estimates))
   expect_s3_class(table_subgroups(.fix_prop_subgroup), "gt_tbl")
+})
+
+test_that("table_meta includes subgroup membership when fitted", {
+  grouped <- table_meta(.fix_prop_subgroup)
+  ungrouped <- table_meta(.fix_prop)
+  expect_true("Subgroup" %in% names(grouped$`_data`))
+  expect_false("Subgroup" %in% names(ungrouped$`_data`))
+  expect_equal(
+    grouped$`_data`$Subgroup[seq_len(nrow(.fix_prop_subgroup$table))],
+    as.character(.fix_prop_subgroup$table$subgroup)
+  )
+})
+
+test_that("table_subgroups exports", {
+  skip_if_no_chrome()
+  path <- tempfile(fileext = ".pdf")
+  expect_message(with_messages(table_subgroups(.fix_prop_subgroup, save_as = "pdf",
+    filename = path)), "saved to")
+  expect_true(file.exists(path))
 })
 test_that("table titles are opt-in", {
   untitled <- table_meta(.fix_prop)

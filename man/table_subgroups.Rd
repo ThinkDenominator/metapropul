@@ -4,21 +4,33 @@
 \alias{table_subgroups}
 \title{Tabulate subgroup meta-analysis results}
 \usage{
-table_subgroups(object, output = c("gt", "data"), digits = 3L, title = NULL)
+table_subgroups(
+  object,
+  output = c("gt", "data"),
+  digits = 3L,
+  title = NULL,
+  save_as = c("viewer", "docx", "pdf"),
+  filename = NULL
+)
 }
 \arguments{
-\item{object}{A \code{meta_ratio}, \code{meta_mean}, or \code{meta_prop} object fitted with
-a subgroup variable.}
+\item{object}{Any fitted metapropul meta-analysis object with a subgroup
+variable.}
 
 \item{output}{\code{"gt"} or \code{"data"}.}
 
 \item{digits}{Display precision for \code{output = "gt"}.}
 
 \item{title}{Optional table title.}
+
+\item{save_as}{One of \code{"viewer"}, \code{"docx"}, or \code{"pdf"}. Ignored when
+\code{output = "data"}.}
+
+\item{filename}{Optional export path.}
 }
 \value{
-A \code{gt} table or a list containing subgroup estimates and the
-subgroup-difference test.
+A \code{gt} table, invisibly when saved, or a list containing subgroup
+estimates and the subgroup-difference test.
 }
 \description{
 Returns full-precision subgroup estimates and the test for subgroup
