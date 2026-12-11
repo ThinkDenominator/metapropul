@@ -197,7 +197,7 @@ test_that("Build with the M5 optional roles and a non-default duplicate policy r
     expect_identical(rec$engine_args$risk_of_bias, "risk_of_bias"); expect_identical(rec$engine_args$duplicate_action, "error")
     expect_match(rec$code, 'duplicate_action = "error"', fixed = TRUE)
     expect_false(anyNA(rec$value$results$pred.lower)); expect_false(anyNA(rec$value$results$Year))
-    code <- paste(c("library(metapropul)", sprintf('umbrella_data <- read.csv("%s", check.names = FALSE)', fixture$paths$reviews), rec$code), collapse = "\n")
+    code <- paste(c("library(metapropul)", sprintf('umbrella_data <- read.csv(%s, check.names = FALSE)', deparse(fixture$paths$reviews)), rec$code), collapse = "\n")
     env <- new.env(parent = globalenv()); grDevices::pdf(NULL)
     invisible(utils::capture.output(suppressMessages(eval(parse(text = code), envir = env)))); grDevices::dev.off()
     expect_equal(env$umbrella$results, rec$value$results)
@@ -285,7 +285,7 @@ test_that("GRADE requires every judgement explicitly, equals a direct grade_umbr
       expect_match(rec$code, piece, fixed = TRUE)
     expect_match(rec$code, "table_umbrella(umbrella, grade = grade)", fixed = TRUE)
     # Code reproduces the engine result.
-    code <- paste(c("library(metapropul)", sprintf('umbrella_data <- read.csv("%s", check.names = FALSE)', fixture$paths$reviews),
+    code <- paste(c("library(metapropul)", sprintf('umbrella_data <- read.csv(%s, check.names = FALSE)', deparse(fixture$paths$reviews)),
       build$record()$code, rec$code), collapse = "\n")
     env <- new.env(parent = globalenv()); grDevices::pdf(NULL)
     invisible(utils::capture.output(suppressMessages(eval(parse(text = code), envir = env)))); grDevices::dev.off()

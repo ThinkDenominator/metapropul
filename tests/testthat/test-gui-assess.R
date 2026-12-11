@@ -216,7 +216,7 @@ test_that("with three or fewer domains the combined forest + ROB record is creat
     expect_gt(file.size(output$`meta_assess-download_forest_rob`), 1000)
     primary <- records$list$fit
     code <- paste(c("library(metapropul)", primary$data_code, primary$code,
-      sprintf('rob_data <- read.csv("%s", check.names = FALSE)', fx$path), assess$record("rob")$code, fr_code), collapse = "\n")
+      sprintf('rob_data <- read.csv(%s, check.names = FALSE)', deparse(fx$path)), assess$record("rob")$code, fr_code), collapse = "\n")
     env <- new.env(parent = globalenv()); grDevices::pdf(NULL)
     invisible(utils::capture.output(suppressWarnings(suppressMessages(eval(parse(text = code), envir = env))))); grDevices::dev.off()
     expect_equal(env$rob$frequencies, assess$record("rob")$value$frequencies)
