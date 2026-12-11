@@ -17,8 +17,7 @@ plot, the results table, subgroups, meta-regression, influence and
 cumulative analyses, publication-bias diagnostics and risk-of-bias
 figures. Every number comes from the established engines (`meta`,
 `metafor`, `metasens`); metapropul adds the workflow, the checks and the
-reporting. If you would rather not write code, the same functions sit
-behind a point-and-click app that writes the R code for you.
+reporting.
 
 ## Install
 
