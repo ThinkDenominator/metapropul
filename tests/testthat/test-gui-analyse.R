@@ -332,6 +332,7 @@ test_that("the Analyse stage inherits the structure and does not offer it again"
 })
 
 test_that("exports produce files in the advertised formats from the frozen record", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   rec <- NULL
@@ -408,6 +409,7 @@ test_that("the Knapp-Hartung ad hoc correction is a model choice that reaches th
 })
 
 test_that("forest customisation drives the preview, the download and the code from one set of controls", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   # Pure helpers.

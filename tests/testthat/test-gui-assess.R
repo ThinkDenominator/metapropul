@@ -66,6 +66,7 @@ test_that("assessments declare evidence-aware parents and the method set matches
 
 # ---- Small-study effects: equivalence with the legacy bias_state --------------------
 test_that("small-study assessment equals the legacy publication_bias call and its table", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   legacy <- source_app(legacy_app_file())
@@ -113,6 +114,7 @@ test_that("small-study assessment equals the legacy publication_bias call and it
 })
 
 test_that("the heterogeneity plot record freezes the statistic and reproduces from code", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   run_stack({
@@ -139,6 +141,7 @@ test_that("the heterogeneity plot record freezes the statistic and reproduces fr
 
 # ---- Risk of bias: snapshot, parent = appraisal data, legacy equivalence -------------
 test_that("risk-of-bias validation equals the legacy validate_rob call and belongs to the appraisal data", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   fx <- rob_fixture(6L)
@@ -200,6 +203,7 @@ test_that("risk-of-bias validation equals the legacy validate_rob call and belon
 })
 
 test_that("with three or fewer domains the combined forest + ROB record is created with both parents", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   fx <- rob_fixture(3L)

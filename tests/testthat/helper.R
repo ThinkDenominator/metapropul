@@ -15,6 +15,25 @@ skip_if_no_chrome <- function() {
   testthat::skip_if_not(available, "A runnable Chrome installation is required")
 }
 
+# Image exports need working PNG, TIFF and SVG devices. Headless machines
+# (for example GitHub's macOS runners) can lack them; the PNG/TIFF device
+# then returns without writing a file. Tests of the app's image downloads
+# are skipped there, with the reason, rather than failing.
+skip_if_no_image_devices <- function() {
+  ok <- vapply(c("png", "tiff", "svg"), function(fmt) {
+    f <- tempfile(fileext = paste0(".", fmt))
+    res <- tryCatch({
+      suppressWarnings(metapropul:::.mp_open_plot_device(f, fmt, 4, 3))
+      graphics::plot.new()
+      grDevices::dev.off()
+      file.exists(f) && file.size(f) > 0
+    }, error = function(e) FALSE)
+    unlink(f)
+    isTRUE(res)
+  }, logical(1))
+  testthat::skip_if_not(all(ok), paste("No working image device here for:", paste(names(ok)[!ok], collapse = ", ")))
+}
+
 # Shared datasets intentionally contain repeated citation labels. Test fixtures
 # preserve every row and make those labels unique without emitting warnings when
 # pkgload sources this helper during devtools::load_all(). The PFT fixture also

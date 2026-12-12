@@ -177,6 +177,7 @@ test_that("meta-regression equals the legacy reg_state with non-default settings
 })
 
 test_that("influence tables equal the engine tables for the parent fit", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   run_stack({

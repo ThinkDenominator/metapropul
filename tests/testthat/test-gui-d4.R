@@ -107,6 +107,7 @@ test_that("the forest Customise panel keeps every input id and docks beside the 
 })
 
 test_that("Customise never refits: Apply and Reset change the drawing, the code and the export only", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   bytes <- function(f) readBin(f, "raw", file.size(f))
@@ -201,6 +202,7 @@ test_that("the applied state is cumulative: blank keeps, Use default and Reset r
 })
 
 test_that("preview, export and generated code draw the same call, and the code reproduces it", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   calls <- list()

@@ -139,6 +139,7 @@ test_that("the umbrella capability map declares true parents and Data gains only
 
 # ---- Build: legacy equivalence, frozen record, failure ------------------------------------
 test_that("Build equals the legacy umbrella_review call and creates a frozen record with complete engine_args", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   legacy <- source_app(legacy_app_file()); legacy_state <- NULL

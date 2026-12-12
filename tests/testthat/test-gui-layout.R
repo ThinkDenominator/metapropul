@@ -115,6 +115,7 @@ test_that("host display settings resolve to the fixed profiles and themes", {
 })
 
 test_that("exports are byte-identical whatever the screen view", {
+  skip_if_no_image_devices()
   skip_on_cran()
   skip_if_not_installed("shiny"); skip_if_not_installed("bslib")
   host <- function(input, output, session) {
