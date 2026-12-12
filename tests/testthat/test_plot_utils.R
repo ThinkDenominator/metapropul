@@ -110,3 +110,17 @@ test_that("forest bottom rows separate axes from heterogeneity statistics", {
   expect_equal(metapropul:::.forest_bottom_rows(26), 4L)
   expect_equal(metapropul:::.forest_bottom_rows(13, has_subgroup = TRUE), 4L)
 })
+
+test_that("PDF output falls back to pdf() when cairo cannot open a device", {
+  ok <- metapropul:::.cairo_pdf_ok()
+  expect_true(is.logical(ok) && length(ok) == 1L && !is.na(ok))
+  if (!ok) expect_null(metapropul:::.ggsave_device("pdf"))
+  f <- tempfile(fileext = ".pdf")
+  n <- length(grDevices::dev.list())
+  metapropul:::.open_pdf_device(f, width = 4, height = 3)
+  graphics::plot.new()
+  grDevices::dev.off()
+  expect_equal(length(grDevices::dev.list()), n)
+  expect_true(file.exists(f) && file.size(f) > 0)
+  unlink(f)
+})

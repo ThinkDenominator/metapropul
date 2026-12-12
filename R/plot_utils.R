@@ -71,11 +71,33 @@
   )
 }
 
+# Can cairo_pdf() actually open a device here? capabilities("cairo") can be
+# TRUE while the cairo library fails to load (for example on macOS without
+# XQuartz: "failed to load cairo DLL"), so try it once and remember the answer.
+.cairo_pdf_ok <- local({
+  ok <- NULL
+  function() {
+    if (is.null(ok)) {
+      ok <<- isTRUE(capabilities("cairo")) && tryCatch({
+        f <- tempfile(fileext = ".pdf")
+        before <- grDevices::dev.list()
+        suppressWarnings(grDevices::cairo_pdf(f, width = 1, height = 1))
+        opened <- setdiff(grDevices::dev.list(), before)
+        if (length(opened)) grDevices::dev.off(opened[[1]])
+        unlink(f)
+        length(opened) > 0
+      }, error = function(e) FALSE)
+    }
+    ok
+  }
+})
+
 # Open a PDF device that keeps non-ASCII study labels (accents, dashes).
 # grDevices::pdf() substitutes dots for characters outside Latin-1 on Linux
-# and Windows; cairo_pdf() embeds them.
+# and Windows; cairo_pdf() embeds them. Falls back to pdf() when cairo
+# cannot be used.
 .open_pdf_device <- function(filename, width, height) {
-  if (isTRUE(capabilities("cairo"))) {
+  if (.cairo_pdf_ok()) {
     grDevices::cairo_pdf(filename, width = width, height = height)
   } else {
     grDevices::pdf(filename, width = width, height = height)
@@ -84,5 +106,5 @@
 
 # The device function to hand to ggplot2::ggsave() for PDF output.
 .ggsave_device <- function(save_as) {
-  if (identical(save_as, "pdf") && isTRUE(capabilities("cairo"))) grDevices::cairo_pdf else NULL
+  if (identical(save_as, "pdf") && .cairo_pdf_ok()) grDevices::cairo_pdf else NULL
 }
