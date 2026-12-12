@@ -1,3 +1,8 @@
+# Slow on CRAN (plots, gt tables and the reference cross-checks). To keep
+# R CMD check on CRAN within its 10-minute limit this file is skipped there;
+# it runs locally and on GitHub Actions.
+testthat::skip_on_cran()
+
 test_that("table_meta: returns gt object for meta_ratio", {
   gt <- table_meta(.fix_ratio_events)
   expect_s3_class(gt, "gt_tbl")

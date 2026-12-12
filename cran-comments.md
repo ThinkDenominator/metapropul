@@ -2,9 +2,11 @@
 
 This is a resubmission of the first submission of metapropul (version 1.0.0).
 The incoming pre-test on Windows reported "Overall checktime 14 min > 10 min".
-The tests of the package's Shiny interface, which are long-running, are now
-skipped on CRAN with `skip_on_cran()` (they run locally and on GitHub
-Actions); the tests of every exported statistical function still run on CRAN.
+The long-running tests (the Shiny interface, plots, gt tables and the
+cross-checks against direct 'meta' calls) are now skipped on CRAN with
+`skip_on_cran()`; they run locally and on GitHub Actions. The tests of the
+statistical functions (proportions, ratios, means, regression, additional
+models, correctness and the output contract) still run on CRAN.
 
 ## Test environments
 

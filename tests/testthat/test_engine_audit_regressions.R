@@ -1,3 +1,8 @@
+# Slow on CRAN (plots, gt tables and the reference cross-checks). To keep
+# R CMD check on CRAN within its 10-minute limit this file is skipped there;
+# it runs locally and on GitHub Actions.
+testthat::skip_on_cran()
+
 test_that("subgroup forest plots use the fitted object with ROB text", {
   rob_for <- function(fit) data.frame(
     study = fit$meta$studlab,

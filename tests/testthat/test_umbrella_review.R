@@ -1,3 +1,8 @@
+# Slow on CRAN (plots, gt tables and the reference cross-checks). To keep
+# R CMD check on CRAN within its 10-minute limit this file is skipped there;
+# it runs locally and on GitHub Actions.
+testthat::skip_on_cran()
+
 umbrella_dat <- data.frame(
   outcome = rep(c("Cardiovascular", "Mortality"), each = 3),
   review = paste0("Review ", 1:6),

@@ -1,3 +1,8 @@
+# Slow on CRAN (plots, gt tables and the reference cross-checks). To keep
+# R CMD check on CRAN within its 10-minute limit this file is skipped there;
+# it runs locally and on GitHub Actions.
+testthat::skip_on_cran()
+
 test_that("forest_meta: runs for meta_ratio (viewer)", {
   expect_message(with_messages(forest_meta(.fix_ratio_events)), "Viewer|saved")
 })

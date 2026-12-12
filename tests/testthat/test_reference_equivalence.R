@@ -1,3 +1,8 @@
+# Slow on CRAN (plots, gt tables and the reference cross-checks). To keep
+# R CMD check on CRAN within its 10-minute limit this file is skipped there;
+# it runs locally and on GitHub Actions.
+testthat::skip_on_cran()
+
 test_that("core models agree with direct meta calls", {
   direct_ratio <- meta::metabin(
     event.e = dat_bcg$tpos, n.e = dat_bcg$npos,

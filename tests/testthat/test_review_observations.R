@@ -1,3 +1,8 @@
+# Slow on CRAN (plots, gt tables and the reference cross-checks). To keep
+# R CMD check on CRAN within its 10-minute limit this file is skipped there;
+# it runs locally and on GitHub Actions.
+testthat::skip_on_cran()
+
 # Presentation fixes from the 4 Dec 2026 independent review of the rendered
 # API document (see NEWS). None of these change an estimate.
 
