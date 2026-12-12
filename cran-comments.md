@@ -1,6 +1,10 @@
-## Submission
+## Resubmission
 
-This is the first CRAN submission of metapropul (version 1.0.0).
+This is a resubmission of the first submission of metapropul (version 1.0.0).
+The incoming pre-test on Windows reported "Overall checktime 14 min > 10 min".
+The tests of the package's Shiny interface, which are long-running, are now
+skipped on CRAN with `skip_on_cran()` (they run locally and on GitHub
+Actions); the tests of every exported statistical function still run on CRAN.
 
 ## Test environments
 
@@ -29,8 +33,8 @@ vignettes with rendered figures, which are the package's main documentation.
 
 * The package performs no network access in examples, tests or vignettes.
 * Five table tests are skipped when the suggested package 'webshot2' is not
-  installed; everything else runs on CRAN. The interactive Shiny
-  interface tests use `skip_on_cran()`.
+  installed. The tests of the Shiny interface are skipped on CRAN to keep the
+  check time within limits; all other tests run on CRAN.
 * Umbrella-review functions preserve the meta-analysis estimates reported by
   the included reviews and do not pool results across reviews.
 * Words flagged by the spell checker (CASP, JBI, NOS, RevMan, IQWiG, GLMMs,

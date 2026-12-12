@@ -1,3 +1,8 @@
+# The app's tests are long-running and need 'shiny'. To keep R CMD check on
+# CRAN within its 10-minute limit they are skipped there; they run locally
+# and on GitHub Actions.
+testthat::skip_on_cran()
+
 # Milestone M1: the D3 Data stage (Import -> Map -> Inspect).
 # Equivalence with the legacy interface is tested for imported values,
 # mappings passed toward the engine, templates and validation semantics.

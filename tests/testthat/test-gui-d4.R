@@ -1,3 +1,8 @@
+# The app's tests are long-running and need 'shiny'. To keep R CMD check on
+# CRAN within its 10-minute limit they are skipped there; they run locally
+# and on GitHub Actions.
+testthat::skip_on_cran()
+
 # Think Denominator GUI standard D4.0 in MetaPropel: analysis settings at the
 # top (Options beside Run), result actions in each result header (Customise,
 # Export, Code | Fit, Focus, View alone), the Customise panel docked on the

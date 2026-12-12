@@ -1,3 +1,8 @@
+# The app's tests are long-running and need 'shiny'. To keep R CMD check on
+# CRAN within its 10-minute limit they are skipped there; they run locally
+# and on GitHub Actions.
+testthat::skip_on_cran()
+
 # Milestone M5: the D3 umbrella-review workflow (Build and Assess). Legacy
 # equivalence where legacy behaviour is valid; engine truth for the GRADE
 # judgements and the diagnostics-aware credibility classification, which the

@@ -1,3 +1,8 @@
+# The app's tests are long-running and need 'shiny'. To keep R CMD check on
+# CRAN within its 10-minute limit they are skipped there; they run locally
+# and on GitHub Actions.
+testthat::skip_on_cran()
+
 # Results-first presentation of the app: focus mode, fluid results, screen
 # zoom, "view alone", responsive chrome, host profiles and light/dark chrome.
 # All of it is presentation: the tests below also check that none of it can

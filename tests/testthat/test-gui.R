@@ -1,3 +1,8 @@
+# The app's tests are long-running and need 'shiny'. To keep R CMD check on
+# CRAN within its 10-minute limit they are skipped there; they run locally
+# and on GitHub Actions.
+testthat::skip_on_cran()
+
 # Milestone M0: run-record and code-generation helpers, and the D3 shell.
 
 run_record <- metapropul:::.mp_run_record

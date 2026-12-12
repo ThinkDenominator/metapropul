@@ -1,3 +1,8 @@
+# The app's tests are long-running and need 'shiny'. To keep R CMD check on
+# CRAN within its 10-minute limit they are skipped there; they run locally
+# and on GitHub Actions.
+testthat::skip_on_cran()
+
 # Report stage (M6): session script, Quarto document, inventory and versions
 # assembled from the frozen run records; nothing is computed here.
 

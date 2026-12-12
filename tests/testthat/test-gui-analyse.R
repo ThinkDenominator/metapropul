@@ -1,3 +1,8 @@
+# The app's tests are long-running and need 'shiny'. To keep R CMD check on
+# CRAN within its 10-minute limit they are skipped there; they run locally
+# and on GitHub Actions.
+testthat::skip_on_cran()
+
 # Milestone M2: the D3 Analyse stage (primary meta-analysis).
 # Engine-call equivalence with the legacy interface is tested for every data
 # structure; the run-record contract (frozen result, failed runs, code that
