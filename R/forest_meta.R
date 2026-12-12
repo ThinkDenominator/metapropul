@@ -37,7 +37,7 @@
 #' @param colour_prediction Colour of the prediction-interval bar.
 #' @param sort Row order: \code{"effect"}, \code{"study"} (A to Z),
 #'   \code{"weight"}, \code{"data"} (as supplied), or a vector to sort by.
-#'   The package default keeps meta's order.
+#'   The package default keeps the order used by 'meta'.
 #' @param rob A data frame of risk-of-bias judgements, one row per study and
 #'   one column per domain, to draw as coloured cells beside the plot. The
 #'   study column, the domains and the judgement scale are recognised

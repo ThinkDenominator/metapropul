@@ -98,7 +98,7 @@ from \code{colour}.}
 
 \item{sort}{Row order: \code{"effect"}, \code{"study"} (A to Z),
 \code{"weight"}, \code{"data"} (as supplied), or a vector to sort by.
-The package default keeps meta's order.}
+The package default keeps the order used by 'meta'.}
 
 \item{rob}{A data frame of risk-of-bias judgements, one row per study and
 one column per domain, to draw as coloured cells beside the plot. The
