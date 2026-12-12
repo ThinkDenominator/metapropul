@@ -172,7 +172,7 @@ First CRAN release. Licensed under GPL-3.
   yet in the umbrella-review mode; and only the app shell, status line,
   view tools and data sources read their text from the strings table
   (`.mp_strings`) so far. The stage modules still carry their text
-  inline; it moves to the table with the td-i18n work.
+  inline; it moves to the table with the planned translation work.
 
 ### Documentation
 

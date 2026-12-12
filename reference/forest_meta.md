@@ -142,8 +142,8 @@ forest_meta(
 - sort:
 
   Row order: `"effect"`, `"study"` (A to Z), `"weight"`, `"data"` (as
-  supplied), or a vector to sort by. The package default keeps meta's
-  order.
+  supplied), or a vector to sort by. The package default keeps the order
+  used by 'meta'.
 
 - rob:
 
@@ -219,6 +219,6 @@ forest_meta(fit, study = "Trial", effect = "Prevalence", weight = FALSE,
 
 #> Forest plot displayed in Viewer. Use save_as = 'pdf' or 'png' for publication-quality export.
 forest_meta(fit, save_as = "pdf", filename = file.path(tempdir(), "forest.pdf"))
-#> Forest plot saved to: /tmp/RtmpRApLDs/forest.pdf
+#> Forest plot saved to: /tmp/RtmpDjhvb4/forest.pdf
 # }
 ```
